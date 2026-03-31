@@ -21,4 +21,6 @@ public class UtilisateurCreateDTO {
 
     @NotNull(message = "Agence ID is required")
     private Integer agenceId;
+    
+    private Integer domaineId;
 }

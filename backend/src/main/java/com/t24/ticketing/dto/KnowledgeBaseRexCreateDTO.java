@@ -13,6 +13,7 @@ public class KnowledgeBaseRexCreateDTO {
     private String solutionText;
 
     private String scriptContent;
+    private String attachment;
 
     @NotNull(message = "Incident ID is required")
     private Integer incidentId;

@@ -19,138 +19,125 @@ import { AuthRequest } from '../../models/auth.model';
     /* LEFT PANEL */
     .left-panel {
       position: relative;
-      background: #050810;
+      background: #5a1821;
       display: flex;
       flex-direction: column;
       justify-content: center;
       align-items: center;
       overflow: hidden;
+      color: white;
     }
     canvas.bg-canvas {
       position: absolute;
       inset: 0;
       width: 100%; height: 100%;
       pointer-events: none;
+      opacity: 0.4;
     }
     .left-content {
       position: relative; z-index: 2;
       text-align: center; padding: 40px;
     }
     .brand-icon {
-      width: 72px; height: 72px; border-radius: 20px; margin: 0 auto 28px;
+      width: 140px; height: 140px; border-radius: 24px; margin: 0 auto 28px;
       display: flex; align-items: center; justify-content: center;
-      background: linear-gradient(135deg, #6366f1, #8b5cf6);
-      box-shadow: 0 0 60px rgba(99,102,241,0.5);
+      background: #ffffff;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
       animation: float 4s ease-in-out infinite;
+      padding: 15px;
     }
-    .brand-icon svg { width: 36px; height: 36px; color: white; }
+    .brand-icon img { max-width: 100%; max-height: 100%; object-fit: contain; }
     .product-name {
-      font-size: 36px; font-weight: 900; letter-spacing: -1.5px;
-      background: linear-gradient(135deg, #fff 0%, #a5b4fc 100%);
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-      background-clip: text; margin-bottom: 12px;
+      font-size: 42px; font-weight: 900; letter-spacing: -2px;
+      color: white; margin-bottom: 12px;
     }
     .product-sub {
-      font-size: 14px; color: #64748b; line-height: 1.6; max-width: 280px; margin: 0 auto;
+      font-size: 15px; color: rgba(255, 255, 255, 0.7); line-height: 1.6; max-width: 320px; margin: 0 auto;
     }
     .feature-pills { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 32px; }
     .pill {
-      padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 500;
-      background: rgba(99,102,241,0.12); color: #a5b4fc;
-      border: 1px solid rgba(99,102,241,0.2);
+      padding: 6px 14px; border-radius: 20px; font-size: 10px; font-weight: 800;
+      background: rgba(255, 255, 255, 0.1); color: white;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      text-transform: uppercase; letter-spacing: 0.5px;
     }
 
     /* RIGHT PANEL */
     .right-panel {
-      background: #080d1a;
+      background: var(--bg-main);
       display: flex; align-items: center; justify-content: center;
       padding: 60px 40px;
       position: relative; overflow: hidden;
-    }
-    .right-panel::before {
-      content: ''; position: absolute; top: -50%; right: -30%;
-      width: 500px; height: 500px; border-radius: 50%;
-      background: radial-gradient(circle, rgba(139,92,246,0.08) 0%, transparent 70%);
-      pointer-events: none;
     }
     .login-card {
       position: relative; z-index: 2;
       width: 100%; max-width: 400px;
     }
     .login-header { margin-bottom: 36px; }
-    .login-title { font-size: 26px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 6px; }
-    .login-sub { font-size: 14px; color: #64748b; }
+    .login-title { font-size: 32px; font-weight: 900; color: var(--secondary); letter-spacing: -1px; margin-bottom: 6px; }
+    .login-sub { font-size: 14px; color: var(--txt-muted); }
 
-    .field { margin-bottom: 20px; }
+    .field { margin-bottom: 24px; }
     .field-label {
-      display: block; font-size: 12px; font-weight: 600; color: #94a3b8;
-      margin-bottom: 8px; letter-spacing: 0.4px;
+      display: block; font-size: 11px; font-weight: 900; color: var(--secondary);
+      margin-bottom: 10px; letter-spacing: 1px; text-transform: uppercase;
     }
     .input-wrap { position: relative; }
     .field-input {
       width: 100%;
-      background: rgba(255,255,255,0.04);
-      border: 1px solid rgba(255,255,255,0.08);
+      background: white;
+      border: 1.5px solid var(--border-light);
       border-radius: 12px;
-      color: #f1f5f9;
-      padding: 12px 16px;
-      font-size: 14px;
-      font-family: 'Inter', sans-serif;
+      color: var(--txt-main);
+      padding: 16px;
+      font-size: 15px;
+      font-family: inherit;
       outline: none;
-      transition: all 0.25s;
+      transition: all 0.3s var(--ease);
     }
     .field-input:focus {
-      border-color: #6366f1;
-      background: rgba(99,102,241,0.06);
-      box-shadow: 0 0 0 4px rgba(99,102,241,0.1);
+      border-color: var(--secondary);
+      box-shadow: 0 0 0 4px rgba(197, 160, 89, 0.1);
+      transform: translateY(-2px);
     }
-    .field-input::placeholder { color: #334155; }
+    .field-input::placeholder { color: var(--txt-dim); }
     .eye-btn {
-      position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
-      background: none; border: none; cursor: pointer; color: #475569;
-      display: flex; align-items: center; padding: 4px;
-      transition: color 0.2s;
+      position: absolute; right: 16px; top: 50%; transform: translateY(-50%);
+      background: none; border: none; cursor: pointer; color: var(--txt-dim);
+      display: flex; align-items: center; padding: 4px; transition: color 0.3s;
     }
-    .eye-btn:hover { color: #94a3b8; }
-    .eye-btn svg { width: 16px; height: 16px; }
-
+    .eye-btn:hover { color: var(--primary); }
     .submit-btn {
-      width: 100%; padding: 13px; border-radius: 12px; font-size: 15px; font-weight: 700;
-      background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+      width: 100%; padding: 18px; border-radius: 14px; font-size: 16px; font-weight: 900;
+      background: var(--primary);
       color: white; border: none; cursor: pointer;
-      transition: all 0.25s;
-      box-shadow: 0 4px 20px rgba(99,102,241,0.35);
-      display: flex; align-items: center; justify-content: center; gap: 8px;
-      font-family: 'Inter', sans-serif;
-      letter-spacing: 0.2px;
+      transition: all 0.4s var(--ease);
+      box-shadow: 0 12px 24px -6px rgba(138, 36, 50, 0.3);
+      display: flex; align-items: center; justify-content: center; gap: 12px;
     }
     .submit-btn:hover:not(:disabled) {
-      transform: translateY(-2px);
-      box-shadow: 0 8px 30px rgba(99,102,241,0.5);
+      background: var(--secondary);
+      transform: translateY(-4px);
+      box-shadow: 0 20px 32px -8px rgba(197, 160, 89, 0.4);
     }
     .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
     .error-box {
-      padding: 12px 14px; border-radius: 10px; margin-bottom: 20px;
-      background: rgba(244,63,94,0.1); border: 1px solid rgba(244,63,94,0.25);
-      color: #fda4af; font-size: 13px; display: flex; align-items: center; gap: 8px;
+      padding: 16px; border-radius: 12px; margin-bottom: 24px;
+      background: #fff1f2; border: 1px solid #fecdd3;
+      color: var(--error); font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 10px;
     }
-    .error-box svg { width: 15px; height: 15px; flex-shrink: 0; }
 
-    .demo-section { margin-top: 28px; }
-    .demo-label { font-size: 11px; color: #334155; text-align: center; margin-bottom: 12px; letter-spacing: 0.5px; text-transform: uppercase; }
-    .demo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .demo-section { margin-top: 32px; border-top: 1px solid var(--border-light); padding-top: 32px; }
+    .demo-label { font-size: 10px; color: var(--txt-dim); text-align: center; margin-bottom: 16px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; }
+    .demo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
     .demo-btn {
-      padding: 10px 8px; border-radius: 10px; font-size: 11px; font-weight: 600;
-      border: none; cursor: pointer; text-align: center; transition: all 0.2s;
-      font-family: 'Inter', sans-serif;
+      padding: 12px 8px; border-radius: 12px; font-size: 11px; font-weight: 800;
+      border: 1px solid var(--border-light); cursor: pointer; text-align: center; transition: all 0.3s var(--ease);
+      background: white; color: var(--secondary);
     }
-    .demo-admin   { background: rgba(99,102,241,0.1);  color: #a5b4fc; border: 1px solid rgba(99,102,241,0.2); }
-    .demo-support { background: rgba(245,158,11,0.1);  color: #fde68a; border: 1px solid rgba(245,158,11,0.2); }
-    .demo-agence  { background: rgba(16,185,129,0.1);   color: #a7f3d0; border: 1px solid rgba(16,185,129,0.2); }
-    .demo-btn:hover { transform: translateY(-1px); filter: brightness(1.1); }
-    .demo-btn p:first-child { font-size: 13px; margin-bottom: 2px; }
-    .demo-btn span { font-size: 10px; opacity: 0.7; font-weight: 400; }
+    .demo-btn:hover { background: var(--accent-light); border-color: var(--primary); transform: translateY(-3px); box-shadow: var(--shadow-sm); }
+    .demo-btn span { font-size: 9px; opacity: 0.6; font-weight: 600; display: block; margin-top: 4px; }
   `],
     template: `
     <div class="login-wrap">
@@ -159,13 +146,10 @@ import { AuthRequest } from '../../models/auth.model';
         <canvas #bgCanvas class="bg-canvas"></canvas>
         <div class="left-content fade-up">
           <div class="brand-icon">
-            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
-                d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
-            </svg>
+             <img src="/logo.png" alt="Umnia Bank Logo">
           </div>
-          <h1 class="product-name">T24 Ticketing</h1>
-          <p class="product-sub">Production Incident Management System for T24 Core Banking</p>
+          <h1 class="product-name">Ticketing Portal</h1>
+          <p class="product-sub">Portal for Core Banking Production Incidents</p>
           <div class="feature-pills">
             <span class="pill">🔐 JWT Secured</span>
             <span class="pill">⚡ Real-time</span>
@@ -302,14 +286,14 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
                     if (dist < 120) {
                         ctx.beginPath();
                         ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y);
-                        ctx.strokeStyle = `rgba(99,102,241,${0.15 * (1 - dist / 120)})`;
+                        ctx.strokeStyle = `rgba(197, 160, 89, ${0.3 * (1 - dist / 120)})`;
                         ctx.lineWidth = 0.8; ctx.stroke();
                     }
                 });
                 // Draw particle
                 ctx.beginPath();
                 ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-                ctx.fillStyle = `rgba(99,102,241,${p.a})`;
+                ctx.fillStyle = `rgba(197, 160, 89, ${p.a})`;
                 ctx.fill();
                 // Move
                 p.x += p.vx; p.y += p.vy;

@@ -1,46 +1,56 @@
 import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { IncidentService } from '../../services/incident.service';
 import { SidebarComponent, NavItem } from '../shared/sidebar.component';
 import { IncidentResponseDTO, KnowledgeBaseRexCreateDTO, KnowledgeBaseRexDTO } from '../../models/incident.model';
+import { IncidentConversationComponent } from '../shared/incident-conversation.component';
+import { AuthService } from '../../services/auth.service';
 
 @Component({
   selector: 'app-dashboard-support',
   standalone: true,
-  imports: [CommonModule, FormsModule, SidebarComponent],
+  imports: [CommonModule, FormsModule, SidebarComponent, IncidentConversationComponent],
   styles: [`
-    .page-header { padding: 28px 32px 20px; display:flex; align-items:center; justify-content:space-between; }
-    .page-title   { font-size: 22px; font-weight: 800; letter-spacing:-0.5px; }
-    .page-sub     { font-size: 13px; color: #64748b; margin-top:3px; }
-    .body { padding: 0 32px 32px; display: grid; grid-template-columns: 1fr 320px; gap: 20px; }
+    .page-header { padding: 48px 48px 24px; display:flex; align-items:center; justify-content:space-between; background:var(--bg-main); }
+    .page-title   { font-size: 32px; font-weight: 900; color: var(--primary); letter-spacing: -0.05em; line-height: 1; }
+    .page-sub     { font-size: 14px; color: var(--txt-muted); margin-top:8px; font-weight: 500; }
+    
+    .body { padding: 0 48px 48px; display: grid; grid-template-columns: 1fr 380px; gap: 32px; background:var(--bg-main); flex:1; }
     .left { min-width: 0; }
-    .right { display: flex; flex-direction: column; gap: 16px; }
+    .right { display: flex; flex-direction: column; gap: 24px; }
 
-    .panel-header { padding: 16px 20px; border-bottom: 1px solid rgba(255,255,255,0.05); display:flex; align-items:center; justify-content:space-between; }
-    .panel-title { font-size: 13px; font-weight: 700; color: #f1f5f9; }
-    .s-btn { padding: 5px 11px; font-size: 11px; font-weight: 600; border-radius: 7px; border: none; cursor: pointer; font-family: 'Inter', sans-serif; transition: all 0.2s; }
-    .s-btn-process { background: rgba(245,158,11,0.12); color: #fbbf24; border: 1px solid rgba(245,158,11,0.2); }
-    .s-btn-resolve { background: rgba(16,185,129,0.12); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.2); }
-    .s-btn-rex     { background: rgba(99,102,241,0.12);  color: #a5b4fc; border: 1px solid rgba(99,102,241,0.2); }
-    .s-btn-view    { background: rgba(255,255,255,0.05); color: #94a3b8; border: 1px solid rgba(255,255,255,0.07); }
-    .s-btn:hover   { filter: brightness(1.15); transform: translateY(-1px); }
-    .ref-cell { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #818cf8; font-weight: 600; }
-    .actions-cell { display: flex; gap: 5px; flex-wrap: wrap; }
+    .panel-header { padding: 24px; border-bottom: 2px solid var(--border-light); display:flex; align-items:center; justify-content:space-between; background: rgba(0, 74, 153, 0.02); }
+    .panel-title { font-size: 11px; font-weight: 800; color: var(--primary); text-transform: uppercase; letter-spacing: 1.5px; }
+    
+    .s-btn { padding: 8px 14px; font-size: 10px; font-weight: 800; border-radius: var(--radius-sm); border: 1px solid var(--border-light); cursor: pointer; transition: all 0.3s var(--ease); text-transform: uppercase; letter-spacing: 0.5px; background: #fff; }
+    .s-btn-process { background: rgba(245, 158, 11, 0.1); color: var(--warning); border-color: rgba(245, 158, 11, 0.2); }
+    .s-btn-resolve { background: rgba(16, 185, 129, 0.1); color: var(--success); border-color: rgba(16, 185, 129, 0.2); }
+    .s-btn-rex     { background: var(--accent-light); color: var(--primary); border-color: rgba(0, 167, 157, 0.2); }
+    .s-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: var(--shadow-sm); border-color: var(--secondary); }
+    
+    .ref-cell { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--secondary); font-weight: 700; background: var(--bg-sub); padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border-light); }
+    .actions-cell { display: flex; gap: 8px; flex-wrap: wrap; }
 
-    .filter-row { display:flex; gap:8px; }
-    .fi { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.07); border-radius: 8px; color: #f1f5f9; padding: 7px 11px; font-size: 12px; font-family: 'Inter', sans-serif; outline: none; transition: border-color 0.2s; }
-    .fi:focus { border-color: #6366f1; }
-    .fi::placeholder { color: #334155; }
-    select.fi option { background: #0d1424; }
+    .fi { width: 100%; background: #ffffff; border: 1px solid var(--border-strong); border-radius: 12px; color: var(--txt-main); padding: 12px 16px; font-size: 14px; outline: none; transition: all 0.3s var(--ease-in-out); }
+    .fi:focus { border-color: var(--cta-green); box-shadow: var(--shadow-focus); }
 
-    /* Right panel cards */
-    .side-card { background: #0d1424; border: 1px solid rgba(255,255,255,0.07); border-radius: 14px; overflow:hidden; }
-    .side-title { font-size: 12px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 12px; }
-    .detail-row { display:flex; justify-content:space-between; align-items:center; padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,0.04); font-size: 12px; }
+    .side-card { background: var(--surface); border: 1px solid var(--border-light); border-radius: var(--radius-md); overflow:hidden; box-shadow: var(--shadow-glass); }
+    .detail-row { display:flex; justify-content:space-between; align-items:center; padding: 16px 0; border-bottom: 1px solid var(--border-light); font-size: 14px; }
     .detail-row:last-child { border-bottom: none; }
-    .detail-key { color: #475569; }
-    .detail-val { color: #e2e8f0; font-weight: 500; }
+    .detail-val { color: var(--primary); font-weight: 800; }
+    
+    .modal-overlay { position:fixed; inset:0; background:rgba(0,45,87,0.4); backdrop-filter: blur(24px); z-index:1000; display:flex; align-items:center; justify-content:center; padding:40px; }
+    .modal-content { max-width:90%; max-height:90%; position:relative; box-shadow: var(--shadow-lg); border-radius: var(--radius-lg); overflow: hidden; background:white; }
+
+    .kpi-2026 {
+      padding: 32px; border-radius: var(--radius-md); position: relative; overflow: hidden;
+      display: flex; flex-direction: column; gap: 8px; box-shadow: var(--shadow-md);
+      transition: all 0.4s var(--ease);
+    }
+    .kpi-2026 .val { font-size: 40px; font-weight: 900; letter-spacing: -2px; color: white; line-height: 1; }
+    .kpi-2026 .label { font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.8); text-transform: uppercase; letter-spacing: 1px; }
   `],
   template: `
     <div *ngIf="toast()" [class]="'toast '+(toastType()==='success'?'toast-success':'toast-error')">
@@ -51,8 +61,6 @@ import { IncidentResponseDTO, KnowledgeBaseRexCreateDTO, KnowledgeBaseRexDTO } f
     <div class="app-shell">
       <app-sidebar [navItems]="navItems"></app-sidebar>
       <div class="page-main">
-
-        <!-- Header -->
         <div class="page-header">
           <div>
             <h1 class="page-title">Support Dashboard</h1>
@@ -64,22 +72,23 @@ import { IncidentResponseDTO, KnowledgeBaseRexCreateDTO, KnowledgeBaseRexDTO } f
           </button>
         </div>
 
-        <!-- KPIs -->
-        <div style="padding:0 32px;margin-bottom:20px;">
-          <div class="grid-5">
-            <div class="kpi fade-up" *ngFor="let k of kpis()">
-              <p class="kpi-label">{{ k.label }}</p>
-              <p class="kpi-value" [style.color]="k.color">{{ k.value }}</p>
+        <div style="padding:0 48px; margin-bottom:48px;">
+          <div class="grid-4 fade-up">
+            <div class="kpi-2026" *ngFor="let k of kpis()" [style.background]="k.color">
+              <p class="label">{{ k.label }}</p>
+              <p class="val">{{ k.value }}</p>
+              <div style="position:absolute; bottom:-10px; right:-10px; opacity:0.1;">
+                <svg style="width:100px; height:100px;" fill="white" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+              </div>
             </div>
           </div>
         </div>
 
         <div class="body">
-          <!-- LEFT: Incident Table -->
           <div class="left">
             <div class="card">
               <div class="panel-header">
-                <span class="panel-title">All Incidents</span>
+                <span class="panel-title">Active Incidents</span>
                 <div class="filter-row">
                   <input type="text" [(ngModel)]="search" class="fi" placeholder="🔍 Search..." style="width:160px;" />
                   <select [(ngModel)]="statusF" class="fi" style="width:125px;">
@@ -93,12 +102,13 @@ import { IncidentResponseDTO, KnowledgeBaseRexCreateDTO, KnowledgeBaseRexDTO } f
               </div>
               <div style="overflow:auto; max-height:520px;">
                 <table class="tbl">
-                  <thead><tr><th>Ref</th><th>Type</th><th>Priority</th><th>Status</th><th>User</th><th>Actions</th></tr></thead>
+                  <thead><tr><th>Ref</th><th>Type</th><th>Domain</th><th>Pri.</th><th>Status</th><th>User</th><th>Actions</th></tr></thead>
                   <tbody>
-                    <tr *ngFor="let i of filtered()" (click)="select(i)" style="cursor:pointer;">
+                    <tr *ngFor="let i of filtered()" (click)="select(i)" style="cursor:pointer;" [class.bg-blue-50]="selected()?.id === i.id">
                       <td><span class="ref-cell">{{ i.reference }}</span></td>
-                      <td><span class="badge badge-en-cours" style="font-size:10px;">{{ i.type }}</span></td>
-                      <td><span [class]="'badge badge-'+i.priorite.toLowerCase()">{{ i.priorite }}</span></td>
+                      <td><span class="badge badge-en-cours" style="font-size:10px; background:rgba(0,51,102,0.05); color:var(--primary);">{{ i.type }}</span></td>
+                      <td><span style="font-size:11px; font-weight:700; color:var(--secondary);">{{ i.domaine }}</span></td>
+                      <td><span [class]="'badge badge-'+i.priorite.toLowerCase()">{{ i.priorite.substring(0,1) }}</span></td>
                       <td><span [class]="'badge badge-'+(i.status==='EN_COURS'?'en-cours':i.status.toLowerCase())">{{ i.status | titlecase }}</span></td>
                       <td style="font-size:12px;color:#64748b;">{{ i.createdByUsername }}</td>
                       <td>
@@ -111,7 +121,7 @@ import { IncidentResponseDTO, KnowledgeBaseRexCreateDTO, KnowledgeBaseRexDTO } f
                       </td>
                     </tr>
                     <tr *ngIf="filtered().length===0">
-                      <td colspan="6" style="text-align:center;padding:36px;color:#334155;font-size:13px;">No incidents found</td>
+                      <td colspan="7" style="text-align:center;padding:36px;color:#334155;font-size:13px;">No incidents found</td>
                     </tr>
                   </tbody>
                 </table>
@@ -119,88 +129,85 @@ import { IncidentResponseDTO, KnowledgeBaseRexCreateDTO, KnowledgeBaseRexDTO } f
             </div>
           </div>
 
-          <!-- RIGHT -->
           <div class="right">
-            <!-- KB Search -->
             <div class="side-card">
               <div class="panel-header">
-                <span class="panel-title">
-                  <span style="color:#818cf8;">⚡</span> Knowledge Base
-                </span>
+                <span class="panel-title">⚡ Knowledge Base</span>
               </div>
               <div style="padding:16px;">
-                <p class="side-title">Search REX</p>
                 <div style="display:flex;gap:8px;margin-bottom:12px;">
-                  <input type="text" [(ngModel)]="kbCode" class="fi" placeholder="T24 Error code..." style="flex:1;" />
+                  <input type="text" [(ngModel)]="kbCode" class="fi" placeholder="Error code..." style="flex:1;" />
                   <button (click)="searchKB()" class="btn btn-primary btn-sm">Go</button>
                 </div>
-                <div *ngIf="kbResult()" style="padding:12px;border-radius:10px;background:rgba(16,185,129,0.07);border:1px solid rgba(16,185,129,0.2);">
-                  <p style="font-size:11px;font-weight:700;color:#34d399;font-family:'JetBrains Mono',monospace;margin-bottom:6px;">{{ kbResult()!.errorCodeT24 }}</p>
-                  <p style="font-size:12px;color:#a7f3d0;line-height:1.5;">{{ kbResult()!.solutionText }}</p>
-                  <p *ngIf="kbResult()!.scriptContent" style="font-size:11px;color:#6ee7b7;margin-top:8px;font-family:'JetBrains Mono',monospace;background:rgba(0,0,0,0.2);padding:8px;border-radius:6px;white-space:pre-wrap;">{{ kbResult()!.scriptContent }}</p>
+                <div *ngIf="kbResult()" style="padding:12px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;">
+                  <p style="font-size:11px;font-weight:800;color:#92400e;margin-bottom:4px;">{{ kbResult()!.errorCodeT24 }}</p>
+                  <p style="font-size:12px;color:#78350f;margin-bottom:8px;">{{ kbResult()!.solutionText }}</p>
+                  <button *ngIf="kbResult()!.attachment" (click)="viewAttachment(kbResult()!.attachment!)" class="s-btn s-btn-view btn-sm w-full" style="font-size:9px;">View Linked Document</button>
                 </div>
-                <div *ngIf="kbErr()" style="padding:10px;border-radius:8px;background:rgba(244,63,94,0.07);border:1px solid rgba(244,63,94,0.2);font-size:12px;color:#fda4af;">{{ kbErr() }}</div>
+                <div *ngIf="kbErr()" style="font-size:11px;color:var(--error);text-align:center;">{{ kbErr() }}</div>
               </div>
             </div>
 
-            <!-- REX Form -->
-            <div *ngIf="rexTarget()" class="side-card" style="border-color:rgba(99,102,241,0.25);animation:fadeUp 0.3s ease;">
-              <div class="panel-header" style="border-color:rgba(99,102,241,0.15);">
-                <span class="panel-title"><span style="color:#818cf8;">📝</span> New REX Entry</span>
-                <button (click)="rexTarget.set(null)" class="btn btn-ghost btn-sm">✕</button>
+            <div *ngIf="rexTarget()" class="side-card">
+              <div class="panel-header" style="background:var(--secondary-light);">
+                <span class="panel-title">📝 New REX</span>
               </div>
               <div style="padding:16px;">
-                <p style="font-size:11px;color:#475569;margin-bottom:12px;">For: <span style="color:#818cf8;font-family:'JetBrains Mono',monospace;">{{ rexTarget()!.reference }}</span></p>
                 <form (ngSubmit)="submitRex()">
-                  <div style="margin-bottom:10px;">
-                    <label class="input-label">T24 Error Code</label>
-                    <input type="text" [(ngModel)]="rexF.errorCodeT24" name="code" required class="input" style="font-size:12px;padding:8px 12px;font-family:'JetBrains Mono',monospace;" placeholder="ERR-XXXX" />
+                  <input type="text" [(ngModel)]="rexF.errorCodeT24" name="code" required class="fi" style="width:100%;margin-bottom:8px;" placeholder="T24 Error Code" />
+                  <textarea [(ngModel)]="rexF.solutionText" name="sol" required rows="3" class="fi" style="width:100%;margin-bottom:8px;resize:none;" placeholder="Solution..."></textarea>
+                  <div style="margin-bottom:12px;">
+                    <label class="page-sub" style="font-size:10px;font-weight:800;display:block;margin-bottom:4px;">Attach Document (Optional)</label>
+                    <input type="file" (change)="onRexFile($event)" class="fi" style="width:100%;font-size:10px;" />
                   </div>
-                  <div style="margin-bottom:10px;">
-                    <label class="input-label">Solution Applied</label>
-                    <textarea [(ngModel)]="rexF.solutionText" name="sol" required rows="3" class="input" style="font-size:12px;padding:8px 12px;resize:none;" placeholder="Describe the solution..."></textarea>
-                  </div>
-                  <div style="margin-bottom:14px;">
-                    <label class="input-label">Script / Commands (optional)</label>
-                    <textarea [(ngModel)]="rexF.scriptContent" name="script" rows="2" class="input" style="font-size:12px;padding:8px 12px;resize:none;font-family:'JetBrains Mono',monospace;" placeholder="SELECT ... / UPDATE ..."></textarea>
-                  </div>
-                  <div style="display:flex;gap:8px;">
-                    <button type="submit" class="btn btn-primary" style="flex:1;font-size:12px;padding:8px;" [disabled]="savingRex()">
-                      <svg *ngIf="savingRex()" class="spin" fill="none" viewBox="0 0 24 24" style="width:12px;height:12px;"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" class="opacity-25"></circle><path fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" class="opacity-75"></path></svg>
-                      Save REX
-                    </button>
-                    <button type="button" (click)="rexTarget.set(null)" class="btn btn-ghost" style="font-size:12px;padding:8px 12px;">Cancel</button>
-                  </div>
+                  <button type="submit" class="btn btn-primary w-full" [disabled]="savingRex()">Save REX</button>
                 </form>
               </div>
             </div>
 
-            <!-- Incident Detail -->
-            <div *ngIf="selected()&&!rexTarget()" class="side-card" style="animation:fadeUp 0.3s ease;">
+            <div *ngIf="selected()&&!rexTarget()" class="side-card">
               <div class="panel-header">
-                <span class="panel-title">🔍 Incident Detail</span>
-                <button (click)="selected.set(null)" class="btn btn-ghost btn-sm">✕</button>
+                <span class="panel-title">🔍 Details</span>
               </div>
               <div style="padding:16px;">
-                <div class="detail-row"><span class="detail-key">Reference</span><span class="detail-val mono" style="font-size:11px;color:#818cf8;">{{ selected()!.reference }}</span></div>
-                <div class="detail-row"><span class="detail-key">Type</span><span class="badge badge-en-cours" style="font-size:10px;">{{ selected()!.type }}</span></div>
-                <div class="detail-row"><span class="detail-key">Priority</span><span [class]="'badge badge-'+selected()!.priorite.toLowerCase()">{{ selected()!.priorite }}</span></div>
-                <div class="detail-row"><span class="detail-key">Status</span><span [class]="'badge badge-'+(selected()!.status==='EN_COURS'?'en-cours':selected()!.status.toLowerCase())">{{ selected()!.status }}</span></div>
-                <div class="detail-row"><span class="detail-key">Reported By</span><span class="detail-val">{{ selected()!.createdByUsername }}</span></div>
-                <div class="detail-row"><span class="detail-key">Handler</span><span class="detail-val">{{ selected()!.handledByUsername || '—' }}</span></div>
-                <div style="margin-top:12px;padding:10px;border-radius:8px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.05);">
-                  <p style="font-size:11px;color:#475569;margin-bottom:6px;">Description</p>
-                  <p style="font-size:12px;color:#cbd5e1;line-height:1.6;">{{ selected()!.description }}</p>
+                <div class="detail-row"><span>Ref</span><span class="detail-val">{{ selected()!.reference }}</span></div>
+                <div class="detail-row"><span>Domain</span><span class="detail-val" style="color:var(--secondary);">{{ selected()!.domaine }}</span></div>
+                <div class="detail-row"><span>Status</span><span class="detail-val" [style.color]="selected()!.status==='EN_COURS'?'#d97706':'#059669'">{{ selected()!.status }}</span></div>
+                <div style="margin-top:10px; padding:10px; background:#f8fafc; border-radius:8px; border:1px solid var(--border);">
+                  <p style="font-size:11px; font-weight:700; color:var(--t3); text-transform:uppercase; margin-bottom:4px;">Description</p>
+                  <p style="font-size:12px; color:var(--primary); line-height:1.4;">{{ selected()!.description }}</p>
                 </div>
-                <div *ngIf="selected()!.rex" style="margin-top:12px;padding:10px;border-radius:8px;background:rgba(16,185,129,0.06);border:1px solid rgba(16,185,129,0.15);">
-                  <p style="font-size:11px;color:#34d399;font-weight:700;margin-bottom:4px;">✓ REX Documented</p>
-                  <p style="font-size:11px;color:#a7f3d0;">{{ selected()!.rex!.errorCodeT24 }}</p>
+                <div *ngIf="selected()!.attachment" style="margin-top:10px;">
+                   <button (click)="viewAttachment(selected()!.attachment!)" class="s-btn s-btn-view w-full">View Incident Attachment</button>
+                </div>
+
+                <div *ngIf="selected()!.rex" style="margin-top:10px; padding:10px; background:#fffbeb; border-radius:8px; border:1px solid #fde68a;">
+                  <p style="font-size:11px; font-weight:700; color:#92400e; text-transform:uppercase; margin-bottom:4px;">REX: {{ selected()!.rex!.errorCodeT24 }}</p>
+                  <p style="font-size:12px; color:#78350f; line-height:1.4;">{{ selected()!.rex!.solutionText }}</p>
+                  <button *ngIf="selected()!.rex!.attachment" (click)="viewAttachment(selected()!.rex!.attachment!)" class="s-btn s-btn-rex w-full" style="margin-top:8px; font-size:9px;">View REX Document</button>
+                </div>
+
+                <div style="margin-top:20px; border-top:1px solid var(--border); padding-top:15px;">
+                   <button (click)="viewConv.set(!viewConv())" class="btn btn-ghost w-full" style="font-size:11px; color:var(--secondary);">
+                      {{ viewConv() ? 'Close Conversation' : '💬 Open Incident Chat' }}
+                   </button>
+                   <div *ngIf="viewConv()" style="height:400px; margin-top:10px;">
+                      <app-incident-conversation [incidentId]="selected()!.id" [currentUser]="auth().username"></app-incident-conversation>
+                   </div>
                 </div>
               </div>
             </div>
           </div>
         </div>
       </div>
+    </div>
+
+    <!-- Modal -->
+    <div *ngIf="activeAttachment()" class="modal-overlay" (click)="activeAttachment.set(null)">
+       <div class="modal-content" (click)="$event.stopPropagation()">
+          <img *ngIf="isImage(activeAttachment()!)" [src]="activeAttachment()" style="max-width:90vw; max-height:85vh; border-radius:8px;" />
+          <iframe *ngIf="!isImage(activeAttachment()!)" [src]="sanitize(activeAttachment()!)" style="width:80vw; height:80vh; background:white; border-radius:8px;"></iframe>
+       </div>
     </div>
   `
 })
@@ -213,14 +220,20 @@ export class DashboardSupportComponent implements OnInit {
   rexTarget = signal<IncidentResponseDTO | null>(null);
   savingRex = signal(false);
   mttr = signal(0);
+  activeAttachment = signal<string | null>(null);
+  viewConv = signal(false);
   rexF: KnowledgeBaseRexCreateDTO = { errorCodeT24: '', solutionText: '', scriptContent: '', incidentId: 0 };
 
+  auth = () => this.authSvc.currentUser()!;
+
   navItems: NavItem[] = [
-    { label: 'Dashboard', icon: `<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>`, route: '/support/dashboard' }
+    { label: 'Incidents', icon: `<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>`, route: '/support/dashboard' }
   ];
 
-  constructor(private svc: IncidentService) { }
+  constructor(private svc: IncidentService, private sanitizer: DomSanitizer, private authSvc: AuthService) { }
   ngOnInit() { this.loadAll(); }
+
+  sanitize(url: string): SafeResourceUrl { return this.sanitizer.bypassSecurityTrustResourceUrl(url); }
 
   loadAll() {
     this.svc.getAllIncidents().subscribe({ next: d => this.incidents.set(d) });
@@ -229,7 +242,7 @@ export class DashboardSupportComponent implements OnInit {
 
   filtered() {
     return this.incidents().filter(i =>
-      (!this.search || i.reference.includes(this.search) || i.createdByUsername.toLowerCase().includes(this.search.toLowerCase())) &&
+      (!this.search || i.reference.toLowerCase().includes(this.search.toLowerCase()) || i.createdByUsername.toLowerCase().includes(this.search.toLowerCase())) &&
       (!this.statusF || i.status === this.statusF)
     );
   }
@@ -237,38 +250,50 @@ export class DashboardSupportComponent implements OnInit {
   kpis() {
     const all = this.incidents();
     return [
-      { label: 'Total', value: all.length, color: '#818cf8' },
-      { label: 'Ouvert', value: all.filter(i => i.status === 'OUVERT').length, color: '#fbbf24' },
-      { label: 'En Cours', value: all.filter(i => i.status === 'EN_COURS').length, color: '#67e8f9' },
-      { label: 'Résolu', value: all.filter(i => i.status === 'RESOLU').length, color: '#6ee7b7' },
-      { label: 'MTTR (h)', value: this.mttr(), color: '#34d399' },
+      { label: 'Total Volume', value: all.length, color: 'linear-gradient(135deg, var(--secondary) 0%, #004d4d 100%)' },
+      { label: 'Pending Dispatch', value: all.filter(i => i.status === 'OUVERT').length, color: 'linear-gradient(135deg, var(--warning) 0%, #b45309 100%)' },
+      { label: 'Active Investigation', value: all.filter(i => i.status === 'EN_COURS').length, color: 'linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%)' },
+      { label: 'Operational MTTR (h)', value: this.mttr(), color: 'linear-gradient(135deg, #10B981 0%, #065f46 100%)' },
     ];
   }
 
-  select(i: IncidentResponseDTO) { this.selected.set(i); this.rexTarget.set(null); }
-  process(i: IncidentResponseDTO) { this.svc.processIncident(i.id).subscribe({ next: () => { this.loadAll(); this.notify('Incident is now being processed', 'success'); }, error: () => this.notify('Failed to process', 'error') }); }
-  resolve(i: IncidentResponseDTO) { this.svc.resolveIncident(i.id).subscribe({ next: () => { this.loadAll(); this.notify('Incident resolved successfully', 'success'); }, error: () => this.notify('Failed to resolve', 'error') }); }
+  select(i: IncidentResponseDTO) { this.selected.set(i); this.rexTarget.set(null); this.viewConv.set(false); }
+  process(i: IncidentResponseDTO) { this.svc.processIncident(i.id).subscribe({ next: () => { this.loadAll(); this.notify('Processing started', 'success'); }, error: () => this.notify('Failed to process', 'error') }); }
+  resolve(i: IncidentResponseDTO) { this.svc.resolveIncident(i.id).subscribe({ next: () => { this.loadAll(); this.notify('Incident resolved', 'success'); }, error: () => this.notify('Failed to resolve', 'error') }); }
   openRex(i: IncidentResponseDTO) { this.rexTarget.set(i); this.rexF = { errorCodeT24: '', solutionText: '', scriptContent: '', incidentId: i.id }; }
 
   submitRex() {
     this.savingRex.set(true);
     this.svc.createRex(this.rexF).subscribe({
-      next: () => { this.savingRex.set(false); this.rexTarget.set(null); this.loadAll(); this.notify('REX saved successfully!', 'success'); },
+      next: () => { this.savingRex.set(false); this.rexTarget.set(null); this.loadAll(); this.notify('REX saved!', 'success'); },
       error: e => { this.savingRex.set(false); this.notify(e.error?.error || 'Failed to save REX', 'error'); }
     });
   }
 
   searchKB() {
     if (!this.kbCode.trim()) return;
-    this.kbErr.set(''); this.kbResult.set(null);
     this.svc.searchRex(this.kbCode).subscribe({
       next: d => this.kbResult.set(d),
-      error: () => this.kbErr.set('No REX found for code: ' + this.kbCode)
+      error: () => this.kbErr.set('Not found')
     });
   }
 
   notify(msg: string, type: 'success' | 'error') {
     this.toast.set(msg); this.toastType.set(type);
     setTimeout(() => this.toast.set(''), 4000);
+  }
+
+  isImage(b64: string): boolean { return b64.startsWith('data:image/'); }
+  viewAttachment(b64: string) {
+    if (this.isImage(b64)) { this.activeAttachment.set(b64); }
+    else { const win = window.open(); win?.document.write(`<iframe src="${b64}" frameborder="0" style="width:100%; height:100%;" allowfullscreen title="Attachment"></iframe>`); }
+  }
+
+  onRexFile(e: any) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => { this.rexF.attachment = reader.result as string; };
+    reader.readAsDataURL(file);
   }
 }

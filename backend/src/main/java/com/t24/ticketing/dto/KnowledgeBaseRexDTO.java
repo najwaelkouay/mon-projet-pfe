@@ -8,4 +8,5 @@ public class KnowledgeBaseRexDTO {
     private String errorCodeT24;
     private String solutionText;
     private String scriptContent;
+    private String attachment;
 }

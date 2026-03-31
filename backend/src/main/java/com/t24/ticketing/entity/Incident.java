@@ -19,9 +19,13 @@ public class Incident {
     @Column(nullable = false, unique = true, length = 50)
     private String reference;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 50)
+    @ManyToOne(optional = false, fetch = FetchType.EAGER)
+    @JoinColumn(name = "type_id", nullable = false)
     private IncidentType type;
+
+    @ManyToOne(optional = false, fetch = FetchType.EAGER)
+    @JoinColumn(name = "domaine_id", nullable = false)
+    private Domaine domaine;
 
     @Column(columnDefinition = "TEXT", nullable = false)
     private String description;
@@ -47,6 +51,9 @@ public class Incident {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "handled_by_id")
     private Utilisateur handledBy;
+
+    @Column(columnDefinition = "TEXT")
+    private String attachment;
 
     @PrePersist
     protected void onCreate() {

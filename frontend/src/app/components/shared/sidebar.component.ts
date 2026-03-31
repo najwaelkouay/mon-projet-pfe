@@ -10,74 +10,84 @@ export interface NavItem { label: string; icon: string; route: string; }
   standalone: true,
   imports: [CommonModule, RouterLink, RouterLinkActive],
   styles: [`
-    .logo-area { display: flex; align-items: center; gap: 10px; padding: 4px 8px; margin-bottom: 28px; }
+    .logo-area { display: flex; align-items: center; gap: 16px; padding: 0 8px; margin-bottom: 48px; }
     .logo-mark {
-      width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
-      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      width: 52px; height: 52px; border-radius: 14px; flex-shrink: 0;
+      background: var(--bg-sub);
       display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 4px 12px rgba(99,102,241,0.4);
+      box-shadow: var(--shadow-sm);
+      padding: 8px;
     }
-    .logo-mark svg { width: 20px; height: 20px; color: white; }
+    .logo-mark img { width: 100%; height: 100%; object-fit: contain; }
     .logo-text { line-height: 1; }
-    .logo-name { font-size: 15px; font-weight: 800; color: #f1f5f9; letter-spacing: -0.3px; }
-    .logo-sub  { font-size: 10px; color: #334155; font-weight: 500; margin-top: 1px; }
+    .logo-name { font-size: 20px; font-weight: 900; color: var(--primary); letter-spacing: -0.04em; }
+    .logo-sub  { font-size: 11px; color: var(--secondary); font-weight: 800; margin-top: 4px; text-transform: uppercase; letter-spacing: 0.2em; }
 
     .user-card {
-      padding: 10px 12px; border-radius: 12px; margin-bottom: 24px;
-      background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06);
-      display: flex; align-items: center; gap: 10px;
+      padding: 24px; border-radius: var(--radius-md); margin-bottom: 48px;
+      background: white;
+      border: 1px solid var(--border-light);
+      display: flex; align-items: center; gap: 14px;
+      box-shadow: var(--shadow-sm);
     }
     .avatar {
-      width: 34px; height: 34px; border-radius: 9px; flex-shrink: 0;
+      width: 48px; height: 48px; border-radius: 12px; flex-shrink: 0;
       display: flex; align-items: center; justify-content: center;
-      font-size: 13px; font-weight: 800; color: white;
+      font-size: 16px; font-weight: 900; color: white;
+      box-shadow: var(--shadow-md);
     }
     .user-info { min-width: 0; }
-    .user-name { font-size: 13px; font-weight: 600; color: #f1f5f9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .user-role { font-size: 11px; color: #475569; margin-top: 1px; }
-    .live-dot { margin-left: auto; flex-shrink: 0; }
-
+    .user-name { font-size: 15px; font-weight: 800; color: var(--txt-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.02em; }
+    .user-role { font-size: 11px; color: var(--txt-muted); margin-top: 4px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; }
+    
     .nav-section-label {
-      font-size: 10px; font-weight: 700; color: #334155;
-      text-transform: uppercase; letter-spacing: 1px;
-      padding: 0 12px; margin-bottom: 6px;
+      font-size: 10px; font-weight: 900; color: var(--txt-dim);
+      text-transform: uppercase; letter-spacing: 0.2em;
+      padding: 0 12px; margin-bottom: 16px;
     }
-    a.nav-item, div.nav-item {
-      display: flex; align-items: center; gap: 10px;
-      padding: 9px 12px; border-radius: 10px;
-      font-size: 13px; font-weight: 500; color: #64748b;
-      text-decoration: none; transition: all 0.18s;
-      border: 1px solid transparent; cursor: pointer; margin-bottom: 2px;
+    a.nav-item {
+      display: flex; align-items: center; gap: 14px;
+      padding: 14px 18px; border-radius: 12px;
+      font-size: 14px; font-weight: 700; color: var(--txt-muted);
+      text-decoration: none; transition: all 0.4s var(--ease);
+      margin-bottom: 8px;
+      position: relative;
     }
-    a.nav-item:hover, div.nav-item:hover { background: rgba(255,255,255,0.05); color: #94a3b8; }
-    a.nav-item.active-link { background: rgba(99,102,241,0.14); color: #a5b4fc; border-color: rgba(99,102,241,0.22); }
-    .nav-icon { width: 16px; height: 16px; flex-shrink: 0; }
+    a.nav-item:hover { color: var(--primary); background: rgba(138, 36, 50, 0.05); transform: translateX(6px); }
+    a.nav-item.active-link { 
+      background: rgba(138, 36, 50, 0.08); 
+      color: var(--primary); 
+      box-shadow: inset 0 0 0 1px rgba(138, 36, 50, 0.1);
+    }
+    a.nav-item.active-link::before {
+      content: ''; position: absolute; left: 0; top: 30%; bottom: 30%; width: 4px; border-radius: 0 4px 4px 0; background: var(--primary);
+    }
+
+    .nav-icon { width: 22px; height: 22px; flex-shrink: 0; opacity: 0.5; transition: all 0.3s; }
+    a.nav-item:hover .nav-icon, a.nav-item.active-link .nav-icon { opacity: 1; color: var(--primary); }
 
     .logout-btn {
-      display: flex; align-items: center; gap: 10px;
-      padding: 9px 12px; border-radius: 10px; width: 100%;
-      font-size: 13px; font-weight: 500;
-      color: #f43f5e; background: rgba(244,63,94,0.06);
-      border: 1px solid rgba(244,63,94,0.12);
-      cursor: pointer; transition: all 0.18s;
-      font-family: 'Inter', sans-serif;
+      display: flex; align-items: center; gap: 14px;
+      padding: 16px 20px; border-radius: var(--radius-md); width: 100%;
+      font-size: 14px; font-weight: 800;
+      color: var(--error); background: rgba(225,29,72,0.02);
+      border: 1px solid rgba(225,29,72,0.08);
+      cursor: pointer; transition: all 0.3s;
+      font-family: inherit;
     }
-    .logout-btn:hover { background: rgba(244,63,94,0.1); border-color: rgba(244,63,94,0.25); }
-    .logout-btn svg { width: 16px; height: 16px; }
+    .logout-btn:hover { background: rgba(225,29,72,0.08); border-color: var(--error); transform: translateY(-2px); }
+    .logout-btn svg { width: 20px; height: 20px; }
   `],
   template: `
     <div class="sidebar">
       <!-- Logo -->
       <div class="logo-area">
         <div class="logo-mark">
-          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
-              d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
-          </svg>
+           <img src="/logo.png" alt="Logo">
         </div>
         <div class="logo-text">
-          <div class="logo-name">T24 Ticketing</div>
-          <div class="logo-sub">Core Banking</div>
+          <div class="logo-name">Umnia Bank</div>
+          <div class="logo-sub">Prod Ticketing</div>
         </div>
       </div>
 
@@ -129,9 +139,9 @@ export class SidebarComponent {
   }
   get avatarBg() {
     const r = this.user?.role ?? '';
-    if (r.includes('ADMIN')) return 'linear-gradient(135deg, #f43f5e, #e11d48)';
-    if (r.includes('SUPPORT')) return 'linear-gradient(135deg, #f59e0b, #d97706)';
-    return 'linear-gradient(135deg, #10b981, #059669)';
+    if (r.includes('ADMIN')) return '#E11D48'; // Keep admin Red as in screenshot
+    if (r.includes('SUPPORT')) return 'var(--accent)';
+    return 'var(--primary)';
   }
 
   constructor(private authService: AuthService, private router: Router) { }

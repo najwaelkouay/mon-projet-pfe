@@ -8,7 +8,10 @@ import com.t24.ticketing.security.JwtService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.stereotype.Service;
+
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -30,7 +33,15 @@ public class AuthService {
         return AuthResponse.builder()
                 .token(jwtToken)
                 .username(user.getUsername())
-                .role(user.getAuthorities().iterator().next().getAuthority())
+                .role(user.getAuthorities().stream()
+                        .map(GrantedAuthority::getAuthority)
+                        .filter(a -> a.startsWith("ROLE_"))
+                        .findFirst()
+                        .orElse("ROLE_USER"))
+                .privileges(user.getAuthorities().stream()
+                        .map(GrantedAuthority::getAuthority)
+                        .filter(a -> !a.startsWith("ROLE_"))
+                        .collect(Collectors.toSet()))
                 .build();
     }
 }

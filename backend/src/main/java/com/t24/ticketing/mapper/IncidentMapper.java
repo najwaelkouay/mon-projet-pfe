@@ -8,7 +8,6 @@ import com.t24.ticketing.entity.KnowledgeBaseRex;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @Mapper(componentModel = "spring")
@@ -21,19 +20,19 @@ public interface IncidentMapper {
     @Mapping(target = "resolvedAt", ignore = true)
     @Mapping(target = "createdBy", ignore = true)
     @Mapping(target = "handledBy", ignore = true)
+    @Mapping(target = "type", ignore = true)
+    @Mapping(target = "domaine", ignore = true)
+    @Mapping(target = "attachment", source = "attachment")
     Incident toEntity(IncidentCreateDTO dto);
 
     @Mapping(target = "createdByUsername", source = "createdBy.username")
     @Mapping(target = "handledByUsername", source = "handledBy.username")
-    @Mapping(target = "rex", ignore = true) // Set manually in service if needed
+    @Mapping(target = "type", source = "type.name")
+    @Mapping(target = "domaine", source = "domaine.name")
+    @Mapping(target = "rex", ignore = true)
     IncidentResponseDTO toDto(Incident entity);
 
-    default List<IncidentResponseDTO> toDtoList(List<Incident> entities) {
-        if (entities == null) {
-            return null;
-        }
-        return entities.stream().map(this::toDto).collect(java.util.stream.Collectors.toList());
-    }
+    List<IncidentResponseDTO> toDtoList(List<Incident> entities);
 
     KnowledgeBaseRexDTO rexToDto(KnowledgeBaseRex rex);
 }

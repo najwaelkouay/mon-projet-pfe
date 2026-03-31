@@ -17,13 +17,13 @@ public class KnowledgeBaseController {
     private final KnowledgeBaseService kbService;
 
     @PostMapping
-    @PreAuthorize("hasRole('ADMIN_DSI')")
+    @PreAuthorize("hasAnyRole('SUPPORT_PROD', 'ADMIN_DSI', 'SUPPORT_USER')")
     public ResponseEntity<KnowledgeBaseRexDTO> createRex(@Valid @RequestBody KnowledgeBaseRexCreateDTO dto) {
         return ResponseEntity.ok(kbService.createRex(dto));
     }
 
     @GetMapping("/search")
-    @PreAuthorize("hasAnyRole('SUPPORT_PROD', 'ADMIN_DSI')")
+    @PreAuthorize("hasAnyRole('SUPPORT_PROD', 'ADMIN_DSI', 'SUPPORT_USER')")
     public ResponseEntity<KnowledgeBaseRexDTO> findByErrorCode(@RequestParam String errorCode) {
         return ResponseEntity.ok(kbService.findByErrorCode(errorCode));
     }

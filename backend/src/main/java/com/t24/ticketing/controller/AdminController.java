@@ -1,11 +1,6 @@
 package com.t24.ticketing.controller;
 
-import com.t24.ticketing.dto.AgenceCreateDTO;
-import com.t24.ticketing.dto.AgenceDTO;
-import com.t24.ticketing.dto.RoleCreateDTO;
-import com.t24.ticketing.dto.RoleDTO;
-import com.t24.ticketing.dto.UtilisateurCreateDTO;
-import com.t24.ticketing.dto.UtilisateurDTO;
+import com.t24.ticketing.dto.*;
 import com.t24.ticketing.service.AdminService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -13,92 +8,108 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/admin")
 @RequiredArgsConstructor
+@PreAuthorize("hasRole('ADMIN_DSI')")
 public class AdminController {
 
     private final AdminService adminService;
 
-    @GetMapping("/dashboard")
-    @PreAuthorize("hasAnyRole('ADMIN_DSI', 'SUPPORT_PROD')")
-    public ResponseEntity<String> getAdminDashboard() {
-        return ResponseEntity.ok("Admin Dashboard: Welcome DSI / Support.");
-    }
-
+    /* USERS */
     @PostMapping("/utilisateurs")
-    @PreAuthorize("hasAnyRole('ADMIN_DSI', 'SUPPORT_PROD')")
     public ResponseEntity<UtilisateurDTO> createUtilisateur(@Valid @RequestBody UtilisateurCreateDTO dto) {
         return ResponseEntity.ok(adminService.createUtilisateur(dto));
     }
 
+    @PutMapping("/utilisateurs/{id}")
+    public ResponseEntity<UtilisateurDTO> updateUtilisateur(@PathVariable Integer id, @Valid @RequestBody UtilisateurCreateDTO dto) {
+        return ResponseEntity.ok(adminService.updateUtilisateur(id, dto));
+    }
+
+    @GetMapping("/utilisateurs")
+    public ResponseEntity<List<UtilisateurDTO>> getAllUtilisateurs() {
+        return ResponseEntity.ok(adminService.getAllUtilisateurs());
+    }
+
+    @DeleteMapping("/utilisateurs/{id}")
+    public ResponseEntity<Void> deleteUtilisateur(@PathVariable Integer id) {
+        adminService.deleteUtilisateur(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    /* ROLES */
     @PostMapping("/roles")
-    @PreAuthorize("hasRole('ADMIN_DSI')")
     public ResponseEntity<RoleDTO> createRole(@Valid @RequestBody RoleCreateDTO dto) {
         return ResponseEntity.ok(adminService.createRole(dto));
     }
 
-    @PostMapping("/agences")
-    @PreAuthorize("hasAnyRole('ADMIN_DSI', 'SUPPORT_PROD')")
-    public ResponseEntity<AgenceDTO> createAgence(@Valid @RequestBody AgenceCreateDTO dto) {
-        return ResponseEntity.ok(adminService.createAgence(dto));
-    }
-
-    @GetMapping("/utilisateurs")
-    @PreAuthorize("hasAnyRole('ADMIN_DSI', 'SUPPORT_PROD')")
-    public ResponseEntity<java.util.List<UtilisateurDTO>> getAllUtilisateurs() {
-        return ResponseEntity.ok(adminService.getAllUtilisateurs());
-    }
-
-    @PutMapping("/utilisateurs/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN_DSI', 'SUPPORT_PROD')")
-    public ResponseEntity<UtilisateurDTO> updateUtilisateur(@PathVariable Integer id,
-            @Valid @RequestBody UtilisateurCreateDTO dto) {
-        return ResponseEntity.ok(adminService.updateUtilisateur(id, dto));
-    }
-
-    @DeleteMapping("/utilisateurs/{id}")
-    @PreAuthorize("hasRole('ADMIN_DSI')")
-    public ResponseEntity<Void> deleteUtilisateur(@PathVariable Integer id) {
-        adminService.deleteUtilisateur(id);
-        return ResponseEntity.ok().build();
-    }
-
-    @GetMapping("/roles")
-    @PreAuthorize("hasRole('ADMIN_DSI')")
-    public ResponseEntity<java.util.List<RoleDTO>> getAllRoles() {
-        return ResponseEntity.ok(adminService.getAllRoles());
-    }
-
     @PutMapping("/roles/{id}")
-    @PreAuthorize("hasRole('ADMIN_DSI')")
     public ResponseEntity<RoleDTO> updateRole(@PathVariable Integer id, @Valid @RequestBody RoleCreateDTO dto) {
         return ResponseEntity.ok(adminService.updateRole(id, dto));
     }
 
+    @GetMapping("/roles")
+    public ResponseEntity<List<RoleDTO>> getAllRoles() {
+        return ResponseEntity.ok(adminService.getAllRoles());
+    }
+
     @DeleteMapping("/roles/{id}")
-    @PreAuthorize("hasRole('ADMIN_DSI')")
     public ResponseEntity<Void> deleteRole(@PathVariable Integer id) {
         adminService.deleteRole(id);
-        return ResponseEntity.ok().build();
+        return ResponseEntity.noContent().build();
+    }
+
+    /* PRIVILEGES */
+    @GetMapping("/privileges")
+    public ResponseEntity<List<PrivilegeDTO>> getAllPrivileges() {
+        return ResponseEntity.ok(adminService.getAllPrivileges());
+    }
+
+    /* AGENCES */
+    @PostMapping("/agences")
+    public ResponseEntity<AgenceDTO> createAgence(@Valid @RequestBody AgenceCreateDTO dto) {
+        return ResponseEntity.ok(adminService.createAgence(dto));
     }
 
     @GetMapping("/agences")
-    @PreAuthorize("hasAnyRole('ADMIN_DSI', 'SUPPORT_PROD')")
-    public ResponseEntity<java.util.List<AgenceDTO>> getAllAgences() {
+    public ResponseEntity<List<AgenceDTO>> getAllAgences() {
         return ResponseEntity.ok(adminService.getAllAgences());
     }
 
-    @PutMapping("/agences/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN_DSI', 'SUPPORT_PROD')")
-    public ResponseEntity<AgenceDTO> updateAgence(@PathVariable Integer id, @Valid @RequestBody AgenceCreateDTO dto) {
-        return ResponseEntity.ok(adminService.updateAgence(id, dto));
+    /* DOMAINES */
+    @PostMapping("/domaines")
+    public ResponseEntity<DomaineDTO> createDomaine(@Valid @RequestBody DomaineDTO dto) {
+        return ResponseEntity.ok(adminService.createDomaine(dto));
     }
 
-    @DeleteMapping("/agences/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN_DSI', 'SUPPORT_PROD')")
-    public ResponseEntity<Void> deleteAgence(@PathVariable Integer id) {
-        adminService.deleteAgence(id);
-        return ResponseEntity.ok().build();
+    @GetMapping("/domaines")
+    public ResponseEntity<List<DomaineDTO>> getAllDomaines() {
+        return ResponseEntity.ok(adminService.getAllDomaines());
+    }
+
+    @DeleteMapping("/domaines/{id}")
+    public ResponseEntity<Void> deleteDomaine(@PathVariable Integer id) {
+        adminService.deleteDomaine(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    /* INCIDENT TYPES */
+    @PostMapping("/types")
+    public ResponseEntity<IncidentTypeDTO> createType(@Valid @RequestBody IncidentTypeDTO dto) {
+        return ResponseEntity.ok(adminService.createIncidentType(dto));
+    }
+
+    @GetMapping("/types")
+    public ResponseEntity<List<IncidentTypeDTO>> getAllTypes() {
+        return ResponseEntity.ok(adminService.getAllIncidentTypes());
+    }
+
+    @DeleteMapping("/types/{id}")
+    public ResponseEntity<Void> deleteType(@PathVariable Integer id) {
+        adminService.deleteIncidentType(id);
+        return ResponseEntity.noContent().build();
     }
 }

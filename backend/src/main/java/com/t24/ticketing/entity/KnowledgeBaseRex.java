@@ -24,6 +24,9 @@ public class KnowledgeBaseRex {
     @Column(name = "script_content", columnDefinition = "TEXT")
     private String scriptContent;
 
+    @Column(columnDefinition = "TEXT")
+    private String attachment;
+
     @OneToOne(optional = false, fetch = FetchType.LAZY)
     @JoinColumn(name = "incident_id", nullable = false, unique = true)
     private Incident incident;

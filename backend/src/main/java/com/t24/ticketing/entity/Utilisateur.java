@@ -31,4 +31,8 @@ public class Utilisateur {
     @ManyToOne(optional = false, fetch = FetchType.EAGER)
     @JoinColumn(name = "agence_id", nullable = false)
     private Agence agence;
+
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "domaine_id")
+    private Domaine domaine;
 }

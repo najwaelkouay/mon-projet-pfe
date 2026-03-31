@@ -2,7 +2,6 @@ package com.t24.ticketing.dto;
 
 import com.t24.ticketing.entity.IncidentPriority;
 import com.t24.ticketing.entity.IncidentStatus;
-import com.t24.ticketing.entity.IncidentType;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -11,7 +10,8 @@ import java.time.LocalDateTime;
 public class IncidentResponseDTO {
     private Integer id;
     private String reference;
-    private IncidentType type;
+    private String type;
+    private String domaine;
     private String description;
     private IncidentStatus status;
     private IncidentPriority priorite;
@@ -19,5 +19,6 @@ public class IncidentResponseDTO {
     private LocalDateTime resolvedAt;
     private String createdByUsername;
     private String handledByUsername;
+    private String attachment;
     private KnowledgeBaseRexDTO rex;
 }

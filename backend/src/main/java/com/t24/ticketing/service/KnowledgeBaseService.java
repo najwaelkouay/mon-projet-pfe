@@ -32,6 +32,7 @@ public class KnowledgeBaseService {
                 .errorCodeT24(dto.getErrorCodeT24())
                 .solutionText(dto.getSolutionText())
                 .scriptContent(dto.getScriptContent())
+                .attachment(dto.getAttachment())
                 .incident(incident)
                 .build();
 

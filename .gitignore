@@ -1,0 +1,22 @@
+# Build artifacts
+target/
+bin/
+*.class
+
+# Dependencies
+node_modules/
+.npm/
+
+# Logs and transient files
+*.log
+.DS_Store
+Thumbs.db
+.gemini/
+.idea/
+.vscode/
+
+# Environment
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local

@@ -2,11 +2,15 @@ package com.t24.ticketing.service;
 
 import com.t24.ticketing.dto.IncidentCreateDTO;
 import com.t24.ticketing.dto.IncidentResponseDTO;
+import com.t24.ticketing.dto.IncidentTypeDTO;
+import com.t24.ticketing.dto.DomaineDTO;
 import com.t24.ticketing.entity.Incident;
 import com.t24.ticketing.entity.IncidentStatus;
 import com.t24.ticketing.entity.Utilisateur;
 import com.t24.ticketing.mapper.IncidentMapper;
 import com.t24.ticketing.repository.IncidentRepository;
+import com.t24.ticketing.repository.IncidentTypeRepository;
+import com.t24.ticketing.repository.DomaineRepository;
 import com.t24.ticketing.repository.KnowledgeBaseRexRepository;
 import com.t24.ticketing.repository.UtilisateurRepository;
 import lombok.RequiredArgsConstructor;
@@ -26,6 +30,8 @@ public class IncidentService {
     private final IncidentRepository incidentRepository;
     private final KnowledgeBaseRexRepository kbRepository;
     private final UtilisateurRepository utilisateurRepository;
+    private final IncidentTypeRepository typeRepository;
+    private final DomaineRepository domaineRepository;
     private final IncidentMapper incidentMapper;
 
     public Utilisateur getCurrentUser() {
@@ -48,6 +54,11 @@ public class IncidentService {
         incident.setReference("INC-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
         incident.setCreatedBy(getCurrentUser());
         incident.setStatus(IncidentStatus.OUVERT);
+        
+        incident.setType(typeRepository.findById(dto.getTypeId())
+                .orElseThrow(() -> new IllegalArgumentException("Invalid Type ID")));
+        incident.setDomaine(domaineRepository.findById(dto.getDomaineId())
+                .orElseThrow(() -> new IllegalArgumentException("Invalid Domaine ID")));
 
         Incident saved = incidentRepository.save(incident);
         return toDtoWithRex(saved);
@@ -60,7 +71,26 @@ public class IncidentService {
     }
 
     public List<IncidentResponseDTO> getAllIncidents() {
-        return incidentRepository.findAll().stream().map(this::toDtoWithRex).collect(Collectors.toList());
+        Utilisateur current = getCurrentUser();
+        String role = current.getRole().getLabel();
+        
+        List<Incident> all = incidentRepository.findAll();
+        
+        // If Support Prod, filter by domain
+        if (role.equals("SUPPORT_PROD")) {
+            if (current.getDomaine() != null) {
+                return all.stream()
+                        .filter(i -> i.getDomaine() != null && i.getDomaine().getId().equals(current.getDomaine().getId()))
+                        .map(this::toDtoWithRex)
+                        .collect(Collectors.toList());
+            } else {
+                // If support has no domain, he sees nothing (as requested "only get tickets in his domaine")
+                return List.of();
+            }
+        }
+        
+        // Admin DSI sees everything
+        return all.stream().map(this::toDtoWithRex).collect(Collectors.toList());
     }
 
     @Transactional
@@ -98,7 +128,6 @@ public class IncidentService {
         Incident incident = incidentRepository.findById(incidentId)
                 .orElseThrow(() -> new IllegalArgumentException("Incident not found"));
 
-        // Critical Requirement: MUST fail if KnowledgeBase_REX entry not created
         boolean hasRex = kbRepository.findByIncidentId(incidentId).isPresent();
         if (!hasRex) {
             throw new IllegalArgumentException("Cannot close complex incident without a KnowledgeBase REX entry.");
@@ -106,6 +135,18 @@ public class IncidentService {
 
         incident.setStatus(IncidentStatus.CLOTURE);
         return toDtoWithRex(incidentRepository.save(incident));
+    }
+
+    public List<IncidentTypeDTO> getTypes() {
+        return typeRepository.findAll().stream().map(t -> {
+            IncidentTypeDTO d = new IncidentTypeDTO(); d.setId(t.getId()); d.setName(t.getName()); return d;
+        }).collect(Collectors.toList());
+    }
+
+    public List<DomaineDTO> getDomaines() {
+        return domaineRepository.findAll().stream().map(d -> {
+            DomaineDTO dto = new DomaineDTO(); dto.setId(d.getId()); dto.setName(d.getName()); return dto;
+        }).collect(Collectors.toList());
     }
 
     public double calculateAverageMTTR() {
@@ -122,6 +163,6 @@ public class IncidentService {
             totalSeconds += Duration.between(i.getCreatedAt(), i.getResolvedAt()).getSeconds();
         }
 
-        return (double) totalSeconds / 3600.0 / resolvedIncidents.size(); // MTTR in Hours
+        return (double) totalSeconds / 3600.0 / resolvedIncidents.size();
     }
 }

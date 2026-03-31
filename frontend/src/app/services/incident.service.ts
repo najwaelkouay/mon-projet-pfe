@@ -5,7 +5,11 @@ import {
     IncidentCreateDTO,
     IncidentResponseDTO,
     KnowledgeBaseRexCreateDTO,
-    KnowledgeBaseRexDTO
+    KnowledgeBaseRexDTO,
+    IncidentTypeDTO,
+    DomaineDTO,
+    MessageDTO,
+    MessageCreateDTO
 } from '../models/incident.model';
 
 @Injectable({
@@ -45,11 +49,27 @@ export class IncidentService {
         return this.http.get<{ averageMTTR_Hours: number }>(`${this.apiIncidents}/mttr`);
     }
 
+    getTypes(): Observable<IncidentTypeDTO[]> {
+        return this.http.get<IncidentTypeDTO[]>(`${this.apiIncidents}/types`);
+    }
+
+    getDomaines(): Observable<DomaineDTO[]> {
+        return this.http.get<DomaineDTO[]>(`${this.apiIncidents}/domaines`);
+    }
+
     createRex(dto: KnowledgeBaseRexCreateDTO): Observable<KnowledgeBaseRexDTO> {
         return this.http.post<KnowledgeBaseRexDTO>(this.apiKb, dto);
     }
 
     searchRex(errorCode: string): Observable<KnowledgeBaseRexDTO> {
         return this.http.get<KnowledgeBaseRexDTO>(`${this.apiKb}/search?errorCode=${errorCode}`);
+    }
+
+    getMessages(incidentId: number): Observable<MessageDTO[]> {
+        return this.http.get<MessageDTO[]>(`http://localhost:8081/api/messages/incident/${incidentId}`);
+    }
+
+    postMessage(dto: MessageCreateDTO): Observable<MessageDTO> {
+        return this.http.post<MessageDTO>(`http://localhost:8081/api/messages`, dto);
     }
 }
