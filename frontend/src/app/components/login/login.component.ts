@@ -128,16 +128,7 @@ import { AuthRequest } from '../../models/auth.model';
       color: var(--error); font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 10px;
     }
 
-    .demo-section { margin-top: 32px; border-top: 1px solid var(--border-light); padding-top: 32px; }
-    .demo-label { font-size: 10px; color: var(--txt-dim); text-align: center; margin-bottom: 16px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; }
-    .demo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-    .demo-btn {
-      padding: 12px 8px; border-radius: 12px; font-size: 11px; font-weight: 800;
-      border: 1px solid var(--border-light); cursor: pointer; text-align: center; transition: all 0.3s var(--ease);
-      background: white; color: var(--secondary);
-    }
-    .demo-btn:hover { background: var(--accent-light); border-color: var(--primary); transform: translateY(-3px); box-shadow: var(--shadow-sm); }
-    .demo-btn span { font-size: 9px; opacity: 0.6; font-weight: 600; display: block; margin-top: 4px; }
+    
   `],
     template: `
     <div class="login-wrap">
@@ -210,23 +201,7 @@ import { AuthRequest } from '../../models/auth.model';
             </button>
           </form>
 
-          <div class="demo-section fade-up anim-delay-4">
-            <p class="demo-label">Quick access — demo accounts</p>
-            <div class="demo-grid">
-              <button class="demo-btn demo-admin" (click)="fill('admin_dsi','Admin@1234')">
-                <p>🔴 Admin DSI</p>
-                <span>admin_dsi</span>
-              </button>
-              <button class="demo-btn demo-support" (click)="fill('support_prod','Support@1234')">
-                <p>🟡 Support</p>
-                <span>support_prod</span>
-              </button>
-              <button class="demo-btn demo-agence" (click)="fill('agence_user','Agence@1234')">
-                <p>🟢 Agence</p>
-                <span>agence_user</span>
-              </button>
-            </div>
-          </div>
+          
         </div>
       </div>
     </div>
@@ -247,6 +222,7 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
     ngOnDestroy() { cancelAnimationFrame(this.animId); }
 
     fill(u: string, p: string) { this.creds = { username: u, password: p }; }
+
 
     onSubmit() {
         if (!this.creds.username || !this.creds.password) return;
