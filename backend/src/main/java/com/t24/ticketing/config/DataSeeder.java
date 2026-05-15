@@ -49,6 +49,8 @@ public class DataSeeder implements ApplicationRunner {
         seedUser("support_prod", "support@t24bank.dz", "Support@1234", "SUPPORT_PROD", agence);
         // Seed Agence User
         seedUser("agence_user", "agence@t24bank.dz", "Agence@1234", "AGENCE_SIEGE", agence);
+        // Seed RH user (manage users)
+        seedUser("rh_user", "rh@t24bank.dz", "Rh@1234", "MANAGE_USERS", agence);
 
         log.info("=================================================");
         log.info("DEFAULT ACCOUNTS (if they were just created):");
