@@ -39,6 +39,12 @@ export const routes: Routes = [
                 path: 'dashboard',
                 loadComponent: () => import('./components/dashboard-admin/dashboard-admin.component').then(m => m.DashboardAdminComponent)
             }
+                ,
+                {
+                    path: 'rh',
+                    data: { role: 'ROLE_MANAGE_USERS' },
+                    loadComponent: () => import('./components/hr/hr.component').then(m => m.HrComponent)
+                }
         ]
     },
     { path: '**', redirectTo: 'login' }

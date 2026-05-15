@@ -37,6 +37,12 @@ public class DataSeeder implements ApplicationRunner {
             return agenceRepository.save(a);
         });
 
+        // Ensure essential roles exist
+        ensureRole("ADMIN_DSI");
+        ensureRole("SUPPORT_PROD");
+        ensureRole("AGENCE_SIEGE");
+        ensureRole("MANAGE_USERS");
+
         // Seed Admin DSI
         seedUser("admin_dsi", "admin@t24bank.dz", "Admin@1234", "ADMIN_DSI", agence);
         // Seed Support Prod
@@ -50,6 +56,13 @@ public class DataSeeder implements ApplicationRunner {
         log.info("  Support     -> username: support_prod / password: Support@1234");
         log.info("  Agence User -> username: agence_user  / password: Agence@1234");
         log.info("=================================================");
+    }
+
+    private void ensureRole(String label) {
+        roleRepository.findByLabel(label).orElseGet(() -> {
+            Role r = Role.builder().label(label).build();
+            return roleRepository.save(r);
+        });
     }
 
     private void seedUser(String username, String email, String password, String roleLabel, Agence agence) {
