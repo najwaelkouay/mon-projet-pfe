@@ -62,6 +62,11 @@ public class AdminController {
         return ResponseEntity.noContent().build();
     }
 
+    @PostMapping("/utilisateurs/{id}/roles/{roleId}")
+    public ResponseEntity<UtilisateurDTO> assignRoleToUser(@PathVariable("id") Integer id, @PathVariable("roleId") Integer roleId) {
+        return ResponseEntity.ok(adminService.assignRoleToUser(id, roleId));
+    }
+
     /* PRIVILEGES */
     @GetMapping("/privileges")
     public ResponseEntity<List<PrivilegeDTO>> getAllPrivileges() {

@@ -214,4 +214,13 @@ public class AdminService {
     
     @Transactional
     public void deleteIncidentType(Integer id) { typeRepository.deleteById(id); }
+
+    @Transactional
+    public UtilisateurDTO assignRoleToUser(Integer userId, Integer roleId) {
+        Utilisateur user = utilisateurRepository.findById(userId).orElseThrow(() -> new IllegalArgumentException("User not found"));
+        Role role = roleRepository.findById(roleId).orElseThrow(() -> new IllegalArgumentException("Role not found"));
+        user.setRole(role);
+        Utilisateur saved = utilisateurRepository.save(user);
+        return mapToDto(saved);
+    }
 }
