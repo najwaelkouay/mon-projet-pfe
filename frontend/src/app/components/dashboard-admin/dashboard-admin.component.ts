@@ -377,7 +377,15 @@ import { IncidentResponseDTO } from '../../models/incident.model';
                         <span *ngFor="let p of r.privileges" class="ref-badge" style="font-size:9px;">{{ p }}</span>
                       </div>
                    </td>
-                   <td style="display:flex; gap:12px;"><button class="action-btn" (click)="editRole(r)">Refine</button><button class="action-btn danger" (click)="deleteRole(r.id)">Purge</button></td>
+                   <td style="display:flex; gap:12px; align-items:center;">
+                     <button class="action-btn" (click)="editRole(r)">Refine</button>
+                     <button class="action-btn danger" (click)="deleteRole(r.id)">Purge</button>
+                     <select class="fi" [(ngModel)]="assignUserId" style="margin-left:8px;">
+                        <option [ngValue]="0">Affecter à...</option>
+                        <option *ngFor="let u of users()" [ngValue]="u.id">{{ u.username }} ({{ u.email }})</option>
+                     </select>
+                     <button class="action-btn" (click)="assignRole(r.id)">Affecter</button>
+                   </td>
                  </tr>
                </tbody>
              </table>
@@ -494,6 +502,11 @@ export class DashboardAdminComponent implements OnInit {
     this.editRoleId = r.id;
     const privIds = this.privileges().filter(p => r.privileges?.includes(p.name)).map(p => p.id);
     this.roleForm = { label: r.label, privilegeIds: privIds };
+  }
+  assignUserId = 0;
+  assignRole(roleId: number) {
+    if (!this.assignUserId || this.assignUserId === 0) { this.notify('Sélectionnez un utilisateur', 'error'); return; }
+    this.adminSvc.assignRoleToUser(this.assignUserId, roleId).subscribe({ next: () => { this.notify('Rôle affecté', 'success'); this.assignUserId = 0; this.loadAll(); }, error: e => this.notify('Erreur: ' + (e.error?.message || e.message), 'error') });
   }
   togglePriv(id: number) {
     const ids = this.roleForm.privilegeIds!;

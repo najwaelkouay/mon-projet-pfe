@@ -31,6 +31,8 @@ export class AdminService {
     updateRole(id: number, dto: RoleCreateDTO): Observable<RoleDTO> { return this.http.put<RoleDTO>(`${this.url}/roles/${id}`, dto); }
     deleteRole(id: number): Observable<void> { return this.http.delete<void>(`${this.url}/roles/${id}`); }
 
+    assignRoleToUser(userId: number, roleId: number): Observable<UtilisateurDTO> { return this.http.post<UtilisateurDTO>(`${this.url}/utilisateurs/${userId}/roles/${roleId}`, {}); }
+
     /* PRIVILEGES */
     getPrivileges(): Observable<PrivilegeDTO[]> { return this.http.get<PrivilegeDTO[]>(`${this.url}/privileges`); }
 
