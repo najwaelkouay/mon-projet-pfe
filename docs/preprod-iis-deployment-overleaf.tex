@@ -1,0 +1,203 @@
+\documentclass[11pt]{article}
+
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{listings}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    urlcolor=blue,
+    pdftitle={Preprod Deployment Guide for IIS},
+    pdfauthor={Ticketing Project}
+}
+
+\lstdefinestyle{codeblock}{
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    frame=single,
+    columns=fullflexible,
+    keepspaces=true,
+    showstringspaces=false
+}
+
+\title{Preprod Deployment Guide for IIS}
+\author{Ticketing Project}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\section{Overview}
+
+This document describes how to deploy the Ticketing application in a preproduction environment using IIS for the frontend and a separate Java runtime for the backend.
+
+\section{Target Architecture}
+
+\begin{itemize}[leftmargin=*]
+    \item Frontend: Angular application hosted as static files on IIS.
+    \item Backend: Spring Boot application running on Java 21.
+    \item Database: PostgreSQL.
+    \item Backend API port: 8081.
+\end{itemize}
+
+\section{Project-Specific Runtime Values}
+
+Current backend configuration from \texttt{backend/src/main/resources/application.properties}:
+
+\begin{itemize}[leftmargin=*]
+    \item \texttt{server.port=8081}
+    \item \texttt{spring.datasource.url=jdbc:postgresql://localhost:5432/t24\_ticketing}
+    \item \texttt{spring.datasource.username=postgres}
+    \item \texttt{spring.datasource.password=postgres}
+\end{itemize}
+
+The frontend currently points to \texttt{http://localhost:8081}, so this must be changed for preprod before or during the build process.
+
+\section{Prerequisites}
+
+Prepare the following on the preprod server:
+
+\begin{itemize}[leftmargin=*]
+    \item Windows Server with IIS enabled.
+    \item Java 21.
+    \item PostgreSQL reachable from the server.
+    \item Node.js and Angular CLI if the frontend build will be done on the server.
+    \item IIS features: Static Content, Default Document, URL Rewrite, and Application Request Routing if proxying API calls.
+\end{itemize}
+
+\section{Backend Deployment}
+
+\begin{enumerate}[leftmargin=*]
+    \item Build the backend from the \texttt{backend} folder.
+\end{enumerate}
+
+\begin{lstlisting}[style=codeblock,language=bash]
+.\mvnw clean package -DskipTests
+\end{lstlisting}
+
+\begin{enumerate}[leftmargin=*]
+    \setcounter{enumi}{1}
+    \item Copy the generated JAR from \texttt{backend/target/} to the preprod server.
+    \item Configure production values outside the source code when possible:
+    \begin{itemize}[leftmargin=*]
+        \item database URL
+        \item database username and password
+        \item JWT secret
+        \item server port if needed
+    \end{itemize}
+    \item Start the application on the server.
+\end{enumerate}
+
+\begin{lstlisting}[style=codeblock,language=bash]
+java -jar ticketing-0.0.1-SNAPSHOT.jar
+\end{lstlisting}
+
+\begin{enumerate}[leftmargin=*]
+    \setcounter{enumi}{4}
+    \item If you want a Windows service, use a service wrapper such as NSSM or a similar tool.
+\end{enumerate}
+
+\section{Frontend Deployment on IIS}
+
+\begin{enumerate}[leftmargin=*]
+    \item Update the API endpoints in the Angular code to point to the preprod backend URL, or place a reverse proxy in front of the backend.
+\end{enumerate}
+
+Relevant files:
+\begin{itemize}[leftmargin=*]
+    \item \texttt{frontend/src/app/services/auth.service.ts}
+    \item \texttt{frontend/src/app/services/incident.service.ts}
+\end{itemize}
+
+\begin{enumerate}[leftmargin=*]
+    \setcounter{enumi}{1}
+    \item Build the frontend.
+\end{enumerate}
+
+\begin{lstlisting}[style=codeblock,language=bash]
+cd frontend
+npm ci
+npm run build
+\end{lstlisting}
+
+\begin{enumerate}[leftmargin=*]
+    \setcounter{enumi}{2}
+    \item Copy the generated files from \texttt{frontend/dist/} to the IIS site folder.
+    \item Create an IIS site that points to the copied static files.
+    \item Add a \texttt{web.config} file to support Angular routing if you use client-side routes.
+\end{enumerate}
+
+\subsection{Example web.config}
+
+\begin{lstlisting}[style=codeblock,language=xml]
+<?xml version="1.0" encoding="utf-8"?>
+<configuration>
+  <system.webServer>
+    <rewrite>
+      <rules>
+        <rule name="Angular Routes" stopProcessing="true">
+          <match url=".*" />
+          <conditions logicalGrouping="MatchAll">
+            <add input="{REQUEST_FILENAME}" matchType="IsFile" negate="true" />
+            <add input="{REQUEST_FILENAME}" matchType="IsDirectory" negate="true" />
+          </conditions>
+          <action type="Rewrite" url="/index.html" />
+        </rule>
+      </rules>
+    </rewrite>
+  </system.webServer>
+</configuration>
+\end{lstlisting}
+
+\section{Optional IIS Reverse Proxy}
+
+If you want IIS to expose a single public URL, configure ARR and URL Rewrite to forward API requests to the backend service running on port 8081.
+
+Typical approach:
+
+\begin{itemize}[leftmargin=*]
+    \item Frontend: \url{https://preprod.example.com/}
+    \item Backend: \url{http://localhost:8081/}
+    \item Proxy rule: forward \texttt{/api/*} to the backend
+\end{itemize}
+
+This avoids hardcoding backend hostnames in the frontend.
+
+\section{Preprod Verification Checklist}
+
+\begin{itemize}[leftmargin=*]
+    \item Open the Angular app in the browser.
+    \item Verify login works.
+    \item Verify API calls return data.
+    \item Verify routing refresh on deep links like \texttt{/login} or \texttt{/dashboard}.
+    \item Verify database migrations run correctly.
+    \item Verify logs for both IIS and the backend application.
+\end{itemize}
+
+\section{Common Issues}
+
+\begin{itemize}[leftmargin=*]
+    \item If the frontend still calls \texttt{localhost}, the browser will try to reach the user machine instead of the server.
+    \item If the backend fails to start, check the PostgreSQL connection string and credentials.
+    \item If Angular routes return 404, confirm the IIS rewrite rule is present.
+    \item If API requests fail from the browser, check CORS or the reverse proxy configuration.
+\end{itemize}
+
+\section{Recommended Preprod Flow}
+
+\begin{enumerate}[leftmargin=*]
+    \item Build backend.
+    \item Deploy backend and verify a health endpoint if available.
+    \item Build frontend with the correct API URL.
+    \item Deploy frontend to IIS.
+    \item Run smoke tests end to end.
+\end{enumerate}
+
+\end{document}
