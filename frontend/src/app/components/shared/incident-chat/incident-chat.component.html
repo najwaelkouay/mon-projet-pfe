@@ -1,0 +1,68 @@
+<div class="chat-overlay" (click)="close()">
+  <div class="chat-panel" (click)="$event.stopPropagation()">
+    <header class="chat-header">
+      <div class="chat-header__info">
+        <span class="chat-ref">{{ incident.reference }}</span>
+        <span class="chat-title">{{ incident.domaine }}</span>
+      </div>
+      <div class="chat-header__right">
+        <span class="chat-status" [class.open]="isOpen()" [class.closed]="!isOpen()">
+          {{ isOpen() ? 'Discussion ouverte' : 'Discussion fermée' }}
+        </span>
+        <button type="button" class="chat-close" (click)="close()" aria-label="Fermer">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="chat-body">
+      <div *ngIf="loading()" class="chat-state">Chargement de la discussion...</div>
+      <div *ngIf="error()" class="chat-state error">{{ error() }}</div>
+
+      <div *ngIf="!loading() && messages().length === 0" class="chat-state">
+        Aucun message pour l'instant. Démarrez la conversation.
+      </div>
+
+      <div class="chat-messages" *ngIf="!loading()">
+        <div
+          *ngFor="let m of messages()"
+          class="chat-msg"
+          [class.mine]="isMine(m)"
+        >
+          <div class="chat-msg__avatar" *ngIf="!isMine(m)">{{ initial(m) }}</div>
+          <div class="chat-msg__bubble">
+            <div class="chat-msg__meta">
+              <span class="chat-msg__sender">{{ senderLabel(m) }}</span>
+              <span class="chat-msg__time">{{ m.createdAt | date:'dd/MM HH:mm' }}</span>
+            </div>
+            <p class="chat-msg__content">{{ m.content }}</p>
+          </div>
+        </div>
+        <div #scrollAnchor></div>
+      </div>
+    </div>
+
+    <footer class="chat-footer">
+      <ng-container *ngIf="isOpen(); else closedNotice">
+        <textarea
+          class="chat-input"
+          [(ngModel)]="draft"
+          name="draft"
+          rows="1"
+          placeholder="Écrivez votre message..."
+          (keydown.enter)="$event.preventDefault(); send()"
+        ></textarea>
+        <button type="button" class="btn btn-primary chat-send" [disabled]="sending() || !draft.trim()" (click)="send()">
+          {{ sending() ? '...' : 'Envoyer' }}
+        </button>
+      </ng-container>
+      <ng-template #closedNotice>
+        <div class="chat-closed-notice">
+          Le ticket est clôturé : la discussion est en lecture seule.
+        </div>
+      </ng-template>
+    </footer>
+  </div>
+</div>

@@ -1,12 +1,12 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { environment } from '../../environments/environment';
 import {
     IncidentCreateDTO,
+    IncidentDashboardDTO,
+    IncidentAssignmentDTO,
     IncidentResponseDTO,
-    KnowledgeBaseRexCreateDTO,
-    KnowledgeBaseRexDTO,
-    IncidentTypeDTO,
     DomaineDTO,
     MessageDTO,
     MessageCreateDTO
@@ -16,13 +16,25 @@ import {
     providedIn: 'root'
 })
 export class IncidentService {
-    private apiIncidents = 'http://localhost:8081/api/incidents';
-    private apiKb = 'http://localhost:8081/api/knowledge-base';
+    private apiIncidents = `${environment.apiBaseUrl}/incidents`;
+    private apiMessages = `${environment.apiBaseUrl}/messages`;
 
     constructor(private http: HttpClient) { }
 
     createIncident(dto: IncidentCreateDTO): Observable<IncidentResponseDTO> {
         return this.http.post<IncidentResponseDTO>(this.apiIncidents, dto);
+    }
+
+    getDashboardIncidents(): Observable<IncidentDashboardDTO[]> {
+        return this.http.get<IncidentDashboardDTO[]>(`${this.apiIncidents}/dashboard`);
+    }
+
+    getAssignments(): Observable<IncidentAssignmentDTO[]> {
+        return this.http.get<IncidentAssignmentDTO[]>(`${this.apiIncidents}/assignments`);
+    }
+
+    getAssignedIncidents(): Observable<IncidentResponseDTO[]> {
+        return this.http.get<IncidentResponseDTO[]>(`${this.apiIncidents}/assigned`);
     }
 
     getMyIncidents(): Observable<IncidentResponseDTO[]> {
@@ -45,31 +57,15 @@ export class IncidentService {
         return this.http.patch<IncidentResponseDTO>(`${this.apiIncidents}/${id}/close`, {});
     }
 
-    getMTTR(): Observable<{ averageMTTR_Hours: number }> {
-        return this.http.get<{ averageMTTR_Hours: number }>(`${this.apiIncidents}/mttr`);
-    }
-
-    getTypes(): Observable<IncidentTypeDTO[]> {
-        return this.http.get<IncidentTypeDTO[]>(`${this.apiIncidents}/types`);
-    }
-
     getDomaines(): Observable<DomaineDTO[]> {
         return this.http.get<DomaineDTO[]>(`${this.apiIncidents}/domaines`);
     }
 
-    createRex(dto: KnowledgeBaseRexCreateDTO): Observable<KnowledgeBaseRexDTO> {
-        return this.http.post<KnowledgeBaseRexDTO>(this.apiKb, dto);
-    }
-
-    searchRex(errorCode: string): Observable<KnowledgeBaseRexDTO> {
-        return this.http.get<KnowledgeBaseRexDTO>(`${this.apiKb}/search?errorCode=${errorCode}`);
-    }
-
     getMessages(incidentId: number): Observable<MessageDTO[]> {
-        return this.http.get<MessageDTO[]>(`http://localhost:8081/api/messages/incident/${incidentId}`);
+        return this.http.get<MessageDTO[]>(`${this.apiMessages}/incident/${incidentId}`);
     }
 
     postMessage(dto: MessageCreateDTO): Observable<MessageDTO> {
-        return this.http.post<MessageDTO>(`http://localhost:8081/api/messages`, dto);
+        return this.http.post<MessageDTO>(this.apiMessages, dto);
     }
 }

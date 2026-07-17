@@ -1,0 +1,1 @@
+var t=(e=>(e.OUVERT="OUVERT",e.EN_COURS="EN_COURS",e.RESOLU="RESOLU",e.CLOTURE="CLOTURE",e))(t||{}),n=(e=>(e.BASSE="BASSE",e.MOYENNE="MOYENNE",e.HAUTE="HAUTE",e.CRITIQUE="CRITIQUE",e))(n||{});export{t as a,n as b};

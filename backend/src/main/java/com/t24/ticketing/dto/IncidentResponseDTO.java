@@ -5,12 +5,12 @@ import com.t24.ticketing.entity.IncidentStatus;
 import lombok.Data;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Data
 public class IncidentResponseDTO {
     private Integer id;
     private String reference;
-    private String type;
     private String domaine;
     private String description;
     private IncidentStatus status;
@@ -18,6 +18,8 @@ public class IncidentResponseDTO {
     private LocalDateTime createdAt;
     private LocalDateTime resolvedAt;
     private String createdByUsername;
+    private String createdByAgenceCode;
+    private String createdByAgenceNom;
     private String handledByUsername;
     private String attachment;
     private KnowledgeBaseRexDTO rex;

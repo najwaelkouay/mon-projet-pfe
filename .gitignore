@@ -2,6 +2,14 @@
 target/
 bin/
 *.class
+frontend/dist/
+frontend/.angular/
+maven.zip
+
+# H2 file database (dev profile)
+backend/data/
+*.mv.db
+*.trace.db
 
 # Dependencies
 node_modules/
@@ -11,7 +19,6 @@ node_modules/
 *.log
 .DS_Store
 Thumbs.db
-.gemini/
 .idea/
 .vscode/
 

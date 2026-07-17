@@ -1,0 +1,91 @@
+<div class="page-header">
+  <h1>Affectations</h1>
+  <p>{{ nav.isAdmin() ? 'Gérer les assignations et réassignations des tickets' : 'Vos tickets affectés (lecture seule)' }}</p>
+</div>
+
+<div class="page-body">
+  <div *ngIf="toast()" [class]="'toast ' + (toastType() === 'success' ? 'toast-success' : 'toast-error')" class="toast-banner">{{ toast() }}</div>
+
+  <div *ngIf="nav.isAdmin()" class="card unassigned-card">
+    <div class="panel-title section-title">Tickets en attente d'affectation</div>
+    <div class="table-wrap">
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th>Réf.</th>
+            <th>Agence</th>
+            <th>Demandeur</th>
+            <th>Domaine</th>
+            <th>Statut</th>
+            <th>Technicien</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let i of unassignedIncidents()">
+            <td><span class="ref-badge">{{ i.reference }}</span></td>
+            <td>{{ i.createdByAgenceNom || '—' }}</td>
+            <td>{{ i.createdByUsername }}</td>
+            <td>{{ i.domaine }}</td>
+            <td><span [class]="'badge badge-' + i.status.toLowerCase()">{{ i.status }}</span></td>
+            <td>
+              <select class="fi select-user" [(ngModel)]="assignmentByIncident[i.id]" [ngModelOptions]="{standalone: true}">
+                <option [ngValue]="null">— Sélectionner —</option>
+                <option *ngFor="let u of getAssignableUsers(i)" [ngValue]="u.id">{{ u.username }} ({{ u.domaineName || u.roleLabel }})</option>
+              </select>
+            </td>
+            <td>
+              <button class="btn btn-primary btn-sm" (click)="assign(i)">Affecter</button>
+            </td>
+          </tr>
+          <tr *ngIf="unassignedIncidents().length === 0">
+            <td colspan="7" class="state-message">Aucun ticket en attente</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="panel-header"><div class="panel-title">Tickets affectés</div></div>
+    <div *ngIf="loading()" class="state-message">Chargement...</div>
+    <div class="table-wrap" *ngIf="!loading()">
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th>Réf.</th>
+            <th>Domaine</th>
+            <th>Statut</th>
+            <th>Demandeur</th>
+            <th>Agence</th>
+            <th>Affecté à</th>
+            <th *ngIf="nav.isAdmin()">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let a of assignments()">
+            <td><span class="ref-badge">{{ a.reference }}</span></td>
+            <td>{{ a.domaine }}</td>
+            <td><span [class]="'badge badge-' + a.status.toLowerCase()">{{ a.status }}</span></td>
+            <td>{{ a.createdByUsername }}</td>
+            <td>{{ a.createdByAgenceNom || '—' }}</td>
+            <td class="assigned-to">{{ a.handledByUsername }}</td>
+            <td *ngIf="nav.isAdmin()">
+              <div class="actions">
+                <select class="fi select-reassign" [(ngModel)]="reassignByIncident[a.id]" [ngModelOptions]="{standalone: true}">
+                  <option [ngValue]="null">Réaffecter à...</option>
+                  <option *ngFor="let u of getAssignableUsersForDomain(a.domaine)" [ngValue]="u.id">{{ u.username }}</option>
+                </select>
+                <button class="btn btn-primary btn-sm" (click)="reassign(a)">Réaffecter</button>
+                <button class="btn btn-ghost btn-sm btn-danger" (click)="unassign(a)">Retirer</button>
+              </div>
+            </td>
+          </tr>
+          <tr *ngIf="assignments().length === 0">
+            <td [attr.colspan]="nav.isAdmin() ? 7 : 6" class="state-message">Aucune affectation</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

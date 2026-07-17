@@ -1,0 +1,122 @@
+<div class="jira-dashboard">
+  <header class="board-header">
+    <div class="board-header__left">
+      <div class="title-row">
+        <h1 class="board-title">Tableau des tickets</h1>
+        <span class="total-badge" *ngIf="!loading()">{{ filteredIncidents().length }} tickets</span>
+      </div>
+    </div>
+    <div class="board-header__right">
+      <div class="search-box">
+        <svg class="search-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+        </svg>
+        <input
+          class="search-input"
+          type="search"
+          placeholder="Rechercher..."
+          [ngModel]="searchQuery()"
+          (ngModelChange)="searchQuery.set($event)"
+        />
+      </div>
+      <select
+        class="filter-select"
+        [ngModel]="priorityFilter()"
+        (ngModelChange)="priorityFilter.set($event)"
+      >
+        <option value="ALL">Toutes priorités</option>
+        <option [ngValue]="IncidentPriority.CRITIQUE">Critique</option>
+        <option [ngValue]="IncidentPriority.HAUTE">Haute</option>
+        <option [ngValue]="IncidentPriority.MOYENNE">Moyenne</option>
+        <option [ngValue]="IncidentPriority.BASSE">Basse</option>
+      </select>
+      <div class="view-toggle">
+        <button type="button" class="view-btn" [class.active]="viewMode() === 'board'" (click)="setView('board')">Board</button>
+        <button type="button" class="view-btn" [class.active]="viewMode() === 'list'" (click)="setView('list')">Liste</button>
+      </div>
+      <a class="btn btn-primary btn-sm" [routerLink]="incidentsRoute()">+ Ticket</a>
+    </div>
+  </header>
+
+  <div *ngIf="loading()" class="state-message">Chargement du tableau...</div>
+  <div *ngIf="error()" class="state-message error">{{ error() }}</div>
+
+  <div class="board-content" *ngIf="!loading() && !error() && viewMode() === 'board'">
+    <div class="kanban-board">
+      <section class="kanban-column" *ngFor="let col of columns">
+        <header class="column-header" [style.--col-accent]="col.accent">
+          <div class="column-header__main">
+            <span class="column-title">{{ col.label }}</span>
+            <span class="column-count">{{ columnIncidents(col.status).length }}</span>
+          </div>
+        </header>
+
+        <div class="column-body">
+          <article
+            class="issue-card"
+            *ngFor="let i of columnIncidents(col.status)"
+            [ngClass]="['status-' + statusClass(i.status), 'priority-' + priorityClass(i.priorite)]"
+          >
+            <div class="issue-card__top">
+              <span class="issue-key">{{ i.reference }}</span>
+              <span class="issue-priority" [ngClass]="'prio-' + priorityClass(i.priorite)">
+                {{ priorityLabel(i.priorite) }}
+              </span>
+            </div>
+            <p class="issue-summary">{{ i.description || 'Sans description' }}</p>
+            <span class="issue-label">{{ i.domaine }}</span>
+            <footer class="issue-card__footer">
+              <div class="issue-meta">
+                <span class="issue-date">{{ i.createdAt | date:'dd MMM yyyy' }}</span>
+                <span class="issue-user">{{ i.createdByUsername }}</span>
+                <span class="issue-agence" *ngIf="nav.isAdmin() && i.createdByAgenceNom">{{ i.createdByAgenceNom }}</span>
+              </div>
+              <div class="issue-avatar" [title]="i.createdByUsername">{{ userInitial(i.createdByUsername) }}</div>
+            </footer>
+          </article>
+
+          <div class="column-empty" *ngIf="columnIncidents(col.status).length === 0">
+            Aucun ticket
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="list-view card" *ngIf="!loading() && !error() && viewMode() === 'list'">
+    <div class="panel-header"><div class="panel-title">Liste des tickets</div></div>
+    <div class="table-wrap">
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th>Référence</th>
+            <th *ngIf="!nav.isAgence()">Demandeur</th>
+            <th *ngIf="nav.isAdmin()">Agence</th>
+            <th>Domaine</th>
+            <th>Description</th>
+            <th>Priorité</th>
+            <th>Statut</th>
+            <th>Créé le</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let i of filteredIncidents()">
+            <td><span class="ref-badge">{{ i.reference }}</span></td>
+            <td *ngIf="!nav.isAgence()">{{ i.createdByUsername }}</td>
+            <td *ngIf="nav.isAdmin()">{{ i.createdByAgenceNom || '—' }}</td>
+            <td>{{ i.domaine }}</td>
+            <td class="desc-cell">{{ i.description }}</td>
+            <td><span class="badge" [ngClass]="'prio-' + priorityClass(i.priorite)">{{ priorityLabel(i.priorite) }}</span></td>
+            <td><span class="badge" [ngClass]="'badge-' + statusClass(i.status)">{{ statusLabel(i.status) }}</span></td>
+            <td>{{ i.createdAt | date:'dd/MM/yyyy HH:mm' }}</td>
+          </tr>
+          <tr *ngIf="filteredIncidents().length === 0">
+            <td [attr.colspan]="nav.isAdmin() ? 8 : (nav.isAgence() ? 6 : 7)" class="state-message">
+              Aucun ticket à afficher
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

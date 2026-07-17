@@ -1,0 +1,57 @@
+<div class="page-header">
+  <h1>Utilisateurs</h1>
+  <p>Gestion des comptes utilisateurs (Admin uniquement)</p>
+</div>
+
+<div class="page-body">
+  <div *ngIf="toast()" [class]="'toast ' + (toastType() === 'success' ? 'toast-success' : 'toast-error')" class="toast-banner">{{ toast() }}</div>
+
+  <div class="card form-card">
+    <h2 class="form-title">{{ editId ? 'Modifier' : 'Créer' }} un utilisateur</h2>
+    <form (ngSubmit)="save()" class="form-grid">
+      <input class="fi" [(ngModel)]="form.username" name="username" placeholder="Username" required>
+      <input class="fi" type="email" [(ngModel)]="form.email" name="email" placeholder="Email" required>
+      <input class="fi" type="password" [(ngModel)]="form.password" name="password" [placeholder]="editId ? 'Mot de passe (vide = inchangé)' : 'Mot de passe'" [required]="!editId">
+      <select class="fi" [(ngModel)]="form.roleId" name="role" required>
+        <option [ngValue]="0" disabled>Rôle</option>
+        <option *ngFor="let r of roles()" [ngValue]="r.id">{{ r.label }}</option>
+      </select>
+      <select class="fi" [(ngModel)]="form.agenceId" name="agence" required>
+        <option [ngValue]="0" disabled>Agence</option>
+        <option *ngFor="let a of agences()" [ngValue]="a.id">{{ a.nom }} ({{ a.code }})</option>
+      </select>
+      <select class="fi" [(ngModel)]="form.domaineId" name="domaine">
+        <option [ngValue]="undefined">Domaine (optionnel)</option>
+        <option *ngFor="let d of domaines()" [ngValue]="d.id">{{ d.name }}</option>
+      </select>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">{{ editId ? 'Mettre à jour' : 'Créer' }}</button>
+        <button *ngIf="editId" type="button" class="btn btn-ghost" (click)="reset()">Annuler</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="panel-header"><div class="panel-title">Liste des utilisateurs</div></div>
+    <div class="table-wrap">
+      <table class="tbl">
+        <thead><tr><th>Identité</th><th>Rôle</th><th>Domaine</th><th>Agence</th><th>Actions</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let u of users()">
+            <td>
+              <div class="user-name">{{ u.username }}</div>
+              <div class="user-email">{{ u.email }}</div>
+            </td>
+            <td><span class="badge badge-ouvert">{{ u.roleLabel }}</span></td>
+            <td>{{ u.domaineName || '—' }}</td>
+            <td>{{ u.agenceCode }}</td>
+            <td class="actions">
+              <button class="btn btn-ghost btn-sm" (click)="edit(u)">Modifier</button>
+              <button class="btn btn-ghost btn-sm btn-danger" (click)="remove(u.id)">Supprimer</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

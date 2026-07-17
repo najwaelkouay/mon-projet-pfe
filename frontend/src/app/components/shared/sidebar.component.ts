@@ -10,7 +10,23 @@ export interface NavItem { label: string; icon: string; route: string; }
   standalone: true,
   imports: [CommonModule, RouterLink, RouterLinkActive],
   styles: [`
-    .logo-area { display: flex; align-items: center; gap: 16px; padding: 0 8px; margin-bottom: 48px; }
+    :host {
+      display: flex;
+      flex-shrink: 0;
+      width: 280px;
+      height: 100%;
+      min-height: 0;
+    }
+
+    .sidebar {
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .logo-area { display: flex; align-items: center; gap: 16px; padding: 0 8px; margin-bottom: 32px; flex-shrink: 0; }
     .logo-mark {
       width: 52px; height: 52px; border-radius: 14px; flex-shrink: 0;
       background: var(--bg-sub);
@@ -24,11 +40,12 @@ export interface NavItem { label: string; icon: string; route: string; }
     .logo-sub  { font-size: 11px; color: var(--secondary); font-weight: 800; margin-top: 4px; text-transform: uppercase; letter-spacing: 0.2em; }
 
     .user-card {
-      padding: 24px; border-radius: var(--radius-md); margin-bottom: 48px;
+      padding: 20px; border-radius: var(--radius-md); margin-bottom: 24px;
       background: white;
       border: 1px solid var(--border-light);
       display: flex; align-items: center; gap: 14px;
       box-shadow: var(--shadow-sm);
+      flex-shrink: 0;
     }
     .avatar {
       width: 48px; height: 48px; border-radius: 12px; flex-shrink: 0;
@@ -43,7 +60,14 @@ export interface NavItem { label: string; icon: string; route: string; }
     .nav-section-label {
       font-size: 10px; font-weight: 900; color: var(--txt-dim);
       text-transform: uppercase; letter-spacing: 0.2em;
-      padding: 0 12px; margin-bottom: 16px;
+      padding: 0 12px; margin-bottom: 12px;
+      flex-shrink: 0;
+    }
+    .nav-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      margin-bottom: 16px;
     }
     a.nav-item {
       display: flex; align-items: center; gap: 14px;
@@ -67,16 +91,31 @@ export interface NavItem { label: string; icon: string; route: string; }
     a.nav-item:hover .nav-icon, a.nav-item.active-link .nav-icon { opacity: 1; color: var(--primary); }
 
     .logout-btn {
-      display: flex; align-items: center; gap: 14px;
-      padding: 16px 20px; border-radius: var(--radius-md); width: 100%;
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      padding: 14px 20px; border-radius: var(--radius-md); width: 100%;
       font-size: 14px; font-weight: 800;
-      color: var(--error); background: rgba(225,29,72,0.02);
-      border: 1px solid rgba(225,29,72,0.08);
+      color: var(--error); background: rgba(225,29,72,0.04);
+      border: 1px solid rgba(225,29,72,0.15);
       cursor: pointer; transition: all 0.3s;
       font-family: inherit;
+      flex-shrink: 0;
     }
-    .logout-btn:hover { background: rgba(225,29,72,0.08); border-color: var(--error); transform: translateY(-2px); }
-    .logout-btn svg { width: 20px; height: 20px; }
+    .logout-btn:hover { background: rgba(225,29,72,0.1); border-color: var(--error); }
+    .logout-btn svg { width: 18px; height: 18px; }
+
+    .sidebar-footer {
+      flex-shrink: 0;
+      border-top: 1px solid var(--border-light);
+      padding-top: 16px;
+    }
+
+    .switch-hint {
+      font-size: 11px;
+      color: var(--txt-muted);
+      text-align: center;
+      margin-top: 10px;
+      line-height: 1.4;
+    }
   `],
   template: `
     <div class="sidebar">
@@ -103,7 +142,7 @@ export interface NavItem { label: string; icon: string; route: string; }
 
       <!-- Nav -->
       <div class="nav-section-label">Navigation</div>
-      <nav style="flex: 1; overflow-y: auto;">
+      <nav class="nav-scroll">
         <a *ngFor="let item of navItems"
            [routerLink]="item.route"
            routerLinkActive="active-link"
@@ -114,14 +153,15 @@ export interface NavItem { label: string; icon: string; route: string; }
       </nav>
 
       <!-- Footer -->
-      <div style="margin-top: auto; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 16px;">
-        <button class="logout-btn" (click)="logout()">
-          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <div class="sidebar-footer">
+        <button type="button" class="logout-btn" (click)="logout()">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
               d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
           </svg>
-          Sign out
+          Déconnexion
         </button>
+        <p class="switch-hint">Pour changer d'utilisateur, déconnectez-vous puis reconnectez-vous.</p>
       </div>
     </div>
   `
@@ -133,8 +173,8 @@ export class SidebarComponent {
   get initial() { return (this.user?.username?.[0] ?? '?').toUpperCase(); }
   get roleLabel() {
     const r = this.user?.role ?? '';
-    if (r.includes('ADMIN')) return 'Admin DSI';
-    if (r.includes('SUPPORT')) return 'Support Prod';
+    if (r.includes('ADMIN')) return 'Administrateur';
+    if (r.includes('SUPPORT')) return 'Technicien';
     return 'Agence';
   }
   get avatarBg() {

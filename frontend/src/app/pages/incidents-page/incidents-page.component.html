@@ -1,0 +1,124 @@
+<div class="page-header">
+  <h1>Incidents</h1>
+  <p>{{ nav.isAgence() ? 'Créer et suivre vos tickets' : (nav.isSupport() ? 'Tickets qui vous sont affectés' : 'Registre complet des incidents') }}</p>
+</div>
+
+<div class="page-body">
+  <div *ngIf="toast()" [class]="'toast ' + (toastType() === 'success' ? 'toast-success' : 'toast-error')" class="toast-banner">{{ toast() }}</div>
+
+  <div *ngIf="nav.isAgence()" class="card form-card">
+    <h2 class="form-title">Nouveau ticket</h2>
+    <form (ngSubmit)="createIncident()" class="form-grid">
+      <div class="full-width">
+        <label class="page-sub">Domaine</label>
+        <select class="fi" [(ngModel)]="createForm.domaineId" name="domaine" required>
+          <option [ngValue]="0" disabled>Sélectionner un domaine</option>
+          <option *ngFor="let d of domaines()" [ngValue]="d.id">{{ d.name }}</option>
+        </select>
+      </div>
+      <div class="full-width">
+        <label class="page-sub">Description</label>
+        <textarea class="fi" [(ngModel)]="createForm.description" name="description" rows="4" required></textarea>
+      </div>
+      <div class="full-width">
+        <label class="page-sub">Pièce jointe (photo ou fichier)</label>
+        <div class="file-upload" [class.has-file]="attachmentName()">
+          <input
+            #fileInput
+            type="file"
+            class="file-input"
+            accept="image/*,.pdf,.doc,.docx,.txt"
+            (change)="onFileSelected($event)"
+          />
+          <div class="file-upload__content" *ngIf="!attachmentName()">
+            <svg class="file-upload__icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+            </svg>
+            <p class="file-upload__text">Cliquez pour ajouter une photo ou un fichier</p>
+            <p class="file-upload__hint">JPG, PNG, PDF, Word — max 5 Mo</p>
+          </div>
+          <div class="file-preview" *ngIf="attachmentName()">
+            <img *ngIf="attachmentPreview()" [src]="attachmentPreview()" alt="Aperçu" class="file-preview__image" />
+            <div class="file-preview__info">
+              <span class="file-preview__name">{{ attachmentName() }}</span>
+              <button type="button" class="btn btn-ghost btn-sm" (click)="removeAttachment(fileInput)">Retirer</button>
+            </div>
+          </div>
+        </div>
+        <p class="file-error" *ngIf="attachmentError()">{{ attachmentError() }}</p>
+      </div>
+      <div>
+        <label class="page-sub">Priorité</label>
+        <select class="fi" [(ngModel)]="createForm.priorite" name="priorite" required>
+          <option [value]="IncidentPriority.BASSE">Basse</option>
+          <option [value]="IncidentPriority.MOYENNE">Moyenne</option>
+          <option [value]="IncidentPriority.HAUTE">Haute</option>
+          <option [value]="IncidentPriority.CRITIQUE">Critique</option>
+        </select>
+      </div>
+      <div class="align-end">
+        <button type="submit" class="btn btn-primary" [disabled]="creating()">Créer le ticket</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="panel-header"><div class="panel-title">Liste des incidents</div></div>
+    <div *ngIf="loading()" class="state-message">Chargement...</div>
+    <div class="table-wrap" *ngIf="!loading()">
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th>Réf.</th>
+            <th>Domaine</th>
+            <th>Description</th>
+            <th>Pièce jointe</th>
+            <th>Priorité</th>
+            <th>Statut</th>
+            <th *ngIf="nav.isAdmin()">Demandeur</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let i of incidents()">
+            <td><span class="ref-badge">{{ i.reference }}</span></td>
+            <td>{{ i.domaine }}</td>
+            <td class="desc-cell wide">{{ i.description }}</td>
+            <td>
+              <a *ngIf="i.attachment" [href]="i.attachment" target="_blank" rel="noopener" class="attachment-link">
+                {{ isImageAttachment(i.attachment) ? 'Voir photo' : 'Voir fichier' }}
+              </a>
+              <span *ngIf="!i.attachment" class="attachment-none">—</span>
+            </td>
+            <td><span [class]="'badge badge-' + i.priorite.toLowerCase()">{{ i.priorite }}</span></td>
+            <td><span [class]="'badge badge-' + i.status.toLowerCase()">{{ i.status }}</span></td>
+            <td *ngIf="nav.isAdmin()">{{ i.createdByUsername }}</td>
+            <td>
+              <div class="actions">
+                <button class="btn btn-ghost btn-sm chat-btn" (click)="openChat(i)" [title]="i.status === 'CLOTURE' ? 'Voir la discussion (lecture seule)' : 'Discuter'">
+                  <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.86 9.86 0 01-4-.83L3 20l1.17-3.5A7.96 7.96 0 013 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+                  </svg>
+                  Discuter
+                </button>
+                <button *ngIf="nav.isSupport() && i.status === 'OUVERT'" class="btn btn-ghost btn-sm" (click)="process(i)">En cours</button>
+                <button *ngIf="(nav.isSupport() || nav.isAdmin()) && i.status === 'EN_COURS'" class="btn btn-primary btn-sm" (click)="resolve(i)">Résolu</button>
+                <button *ngIf="nav.isAdmin() && i.status === 'RESOLU'" class="btn btn-ghost btn-sm" (click)="close(i)">Clôturer</button>
+              </div>
+            </td>
+          </tr>
+          <tr *ngIf="incidents().length === 0">
+            <td [attr.colspan]="nav.isAgence() ? 7 : (nav.isAdmin() ? 8 : 7)" class="state-message">Aucun incident</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<app-incident-chat
+  *ngIf="chatIncident() as chat"
+  [incident]="chat"
+  (closed)="closeChat()"
+></app-incident-chat>

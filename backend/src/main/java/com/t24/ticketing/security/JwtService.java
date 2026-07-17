@@ -36,10 +36,15 @@ public class JwtService {
     }
 
     public String generateToken(Map<String, Object> extraClaims, UserDetails userDetails) {
-        if (userDetails instanceof CustomUserDetails) {
-            extraClaims.put("role", userDetails.getAuthorities().iterator().next().getAuthority());
-            extraClaims.put("userId", ((CustomUserDetails) userDetails).getId());
-            extraClaims.put("agenceId", ((CustomUserDetails) userDetails).getAgenceId());
+        if (userDetails instanceof CustomUserDetails customUser) {
+            String role = userDetails.getAuthorities().stream()
+                    .map(a -> a.getAuthority())
+                    .filter(a -> a.startsWith("ROLE_"))
+                    .findFirst()
+                    .orElse("ROLE_USER");
+            extraClaims.put("role", role);
+            extraClaims.put("userId", customUser.getId());
+            extraClaims.put("agenceId", customUser.getAgenceId());
         }
         return buildToken(extraClaims, userDetails, jwtExpiration);
     }

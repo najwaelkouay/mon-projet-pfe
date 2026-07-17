@@ -12,12 +12,12 @@ export enum IncidentPriority {
     CRITIQUE = 'CRITIQUE'
 }
 
-export interface IncidentTypeDTO {
+export interface DomaineDTO {
     id: number;
     name: string;
 }
 
-export interface DomaineDTO {
+export interface IncidentTypeDTO {
     id: number;
     name: string;
 }
@@ -38,10 +38,9 @@ export interface KnowledgeBaseRexCreateDTO {
     incidentId: number;
 }
 
-export interface IncidentResponseDTO {
+export interface IncidentDashboardDTO {
     id: number;
     reference: string;
-    type: string;
     domaine: string;
     description: string;
     status: IncidentStatus;
@@ -49,13 +48,41 @@ export interface IncidentResponseDTO {
     createdAt: string;
     resolvedAt?: string;
     createdByUsername: string;
+    createdByAgenceCode?: string;
+    createdByAgenceNom?: string;
+}
+
+export interface IncidentAssignmentDTO {
+    id: number;
+    reference: string;
+    domaine: string;
+    status: IncidentStatus;
+    priorite: IncidentPriority;
+    createdByUsername: string;
+    createdByAgenceNom?: string;
+    handledById?: number;
+    handledByUsername?: string;
+    createdAt: string;
+}
+
+export interface IncidentResponseDTO {
+    id: number;
+    reference: string;
+    domaine: string;
+    description: string;
+    status: IncidentStatus;
+    priorite: IncidentPriority;
+    createdAt: string;
+    resolvedAt?: string;
+    createdByUsername: string;
+    createdByAgenceCode?: string;
+    createdByAgenceNom?: string;
     handledByUsername?: string;
     attachment?: string;
     rex?: KnowledgeBaseRexDTO;
 }
 
 export interface IncidentCreateDTO {
-    typeId: number;
     domaineId: number;
     description: string;
     priorite: IncidentPriority;
@@ -67,6 +94,7 @@ export interface MessageDTO {
     content: string;
     createdAt: string;
     senderUsername: string;
+    senderRole?: string;
     attachment?: string;
 }
 

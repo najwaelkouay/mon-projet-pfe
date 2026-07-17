@@ -9,5 +9,6 @@ public class MessageDTO {
     private String content;
     private LocalDateTime createdAt;
     private String senderUsername;
+    private String senderRole;
     private String attachment;
 }

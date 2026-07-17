@@ -3,12 +3,13 @@ import { HttpClient } from '@angular/common/http';
 import { AuthRequest, AuthResponse } from '../models/auth.model';
 import { Observable, tap } from 'rxjs';
 import { Router } from '@angular/router';
+import { environment } from '../../environments/environment';
 
 @Injectable({
     providedIn: 'root'
 })
 export class AuthService {
-    private apiUrl = 'http://localhost:8081/api/auth';
+    private apiUrl = `${environment.apiBaseUrl}/auth`;
 
     currentUser = signal<AuthResponse | null>(this.getStoredUser());
 
@@ -18,34 +19,43 @@ export class AuthService {
         return this.http.post<AuthResponse>(`${this.apiUrl}/login`, credentials).pipe(
             tap(response => {
                 localStorage.setItem('auth_user', JSON.stringify(response));
-                localStorage.setItem('token', response.token);
                 this.currentUser.set(response);
             })
         );
     }
 
     logout(): void {
-        localStorage.removeItem('auth_user');
-        localStorage.removeItem('token');
-        this.currentUser.set(null);
+        this.clearSession();
         this.router.navigate(['/login']);
     }
 
-    getToken(): string | null {
-        return localStorage.getItem('token');
+    clearSession(): void {
+        localStorage.removeItem('auth_user');
+        this.currentUser.set(null);
     }
 
     isAuthenticated(): boolean {
-        return !!this.getToken();
+        return !!this.currentUser()?.token;
     }
 
-    hasRole(role: string): boolean {
-        const user = this.currentUser();
-        return user ? user.role === `ROLE_${role}` : false;
+    getToken(): string | null {
+        return this.currentUser()?.token ?? null;
+    }
+
+    getHomeRoute(): string | null {
+        const role = this.currentUser()?.role ?? '';
+        if (role.includes('ADMIN_DSI')) return '/admin/dashboard';
+        if (role.includes('SUPPORT_PROD')) return '/support/dashboard';
+        if (role.includes('AGENCE_SIEGE')) return '/agence/dashboard';
+        return null;
     }
 
     private getStoredUser(): AuthResponse | null {
-        const stored = localStorage.getItem('auth_user');
-        return stored ? JSON.parse(stored) : null;
+        try {
+            const raw = localStorage.getItem('auth_user');
+            return raw ? JSON.parse(raw) as AuthResponse : null;
+        } catch {
+            return null;
+        }
     }
 }

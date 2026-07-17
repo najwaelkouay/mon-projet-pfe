@@ -49,6 +49,7 @@ body {
   color: var(--txt-main);
   min-height: 100vh;
   overflow-x: hidden;
+  overflow-y: auto;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -62,6 +63,8 @@ body {
 
 .sidebar {
   width: 280px;
+  flex-shrink: 0;
+  min-height: 0;
   background: var(--surface);
   backdrop-filter: var(--blur);
   border-radius: var(--radius-lg);

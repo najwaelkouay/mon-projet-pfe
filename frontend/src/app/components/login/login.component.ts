@@ -1,9 +1,10 @@
-import { Component, signal, OnInit, OnDestroy, ElementRef, ViewChild, AfterViewInit } from '@angular/core';
+import { Component, signal, OnDestroy, ElementRef, ViewChild, AfterViewInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { AuthRequest } from '../../models/auth.model';
+import { environment } from '../../../environments/environment';
 
 @Component({
     selector: 'app-login',
@@ -128,7 +129,15 @@ import { AuthRequest } from '../../models/auth.model';
       color: var(--error); font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 10px;
     }
 
-    
+    .demo-accounts { margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--border-light); }
+    .demo-title { font-size: 11px; font-weight: 800; color: var(--txt-muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 12px; }
+    .demo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .demo-btn {
+      padding: 10px 8px; border-radius: 10px; border: 1px solid var(--border-light);
+      background: white; color: var(--primary); font-size: 12px; font-weight: 800; cursor: pointer;
+      transition: all 0.2s;
+    }
+    .demo-btn:hover { border-color: var(--secondary); background: var(--bg-sub); }
   `],
     template: `
     <div class="login-wrap">
@@ -201,6 +210,15 @@ import { AuthRequest } from '../../models/auth.model';
             </button>
           </form>
 
+          <div class="demo-accounts fade-up anim-delay-3">
+            <p class="demo-title">Comptes de démonstration</p>
+            <div class="demo-grid">
+              <button type="button" class="demo-btn" (click)="demoLogin('admin_dsi', 'Admin@1234')">Admin</button>
+              <button type="button" class="demo-btn" (click)="demoLogin('support_prod', 'Support@1234')">Technicien</button>
+              <button type="button" class="demo-btn" (click)="demoLogin('agence_user', 'Agence@1234')">Agence</button>
+            </div>
+          </div>
+
           
         </div>
       </div>
@@ -221,19 +239,46 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
     ngAfterViewInit() { this.initCanvas(); }
     ngOnDestroy() { cancelAnimationFrame(this.animId); }
 
-    fill(u: string, p: string) { this.creds = { username: u, password: p }; }
+    fill(u: string, p: string) { this.creds = { username: u.trim(), password: p }; }
 
+    demoLogin(u: string, p: string) {
+        this.fill(u, p);
+        this.onSubmit();
+    }
 
     onSubmit() {
-        if (!this.creds.username || !this.creds.password) return;
-        this.loading.set(true); this.error.set('');
+        if (!this.creds.username?.trim() || !this.creds.password || this.loading()) return;
+        this.creds.username = this.creds.username.trim();
+        this.loading.set(true);
+        this.error.set('');
         this.auth.login(this.creds).subscribe({
             next: (r) => {
-                if (r.role === 'ROLE_ADMIN_DSI') this.router.navigate(['/admin/dashboard']);
-                else if (r.role === 'ROLE_SUPPORT_PROD') this.router.navigate(['/support/dashboard']);
-                else this.router.navigate(['/agence/dashboard']);
+                this.loading.set(false);
+                const home = this.auth.getHomeRoute();
+                if (!home) {
+                    this.error.set('Ce compte n\'a pas d\'espace applicatif configuré.');
+                    this.auth.clearSession();
+                    return;
+                }
+                this.router.navigateByUrl(home);
             },
-            error: () => { this.loading.set(false); this.error.set('Invalid credentials. Please try again.'); }
+            error: (e) => {
+                this.loading.set(false);
+                const err = e as { status?: number; error?: { error?: string; message?: string } | string };
+                const status = err.status;
+                const message = typeof err.error === 'string'
+                    ? err.error
+                    : err.error?.error || err.error?.message;
+                if (status === 0) {
+                    this.error.set(`Serveur inaccessible. Vérifiez que le backend tourne sur ${environment.apiBaseUrl.replace('/api', '')}`);
+                } else if (status === 401 || status === 403) {
+                    this.error.set(message || 'Identifiants incorrects. Utilisez les comptes de démonstration ci-dessous.');
+                } else if (status === 400) {
+                    this.error.set(message || 'Veuillez renseigner le nom d\'utilisateur et le mot de passe.');
+                } else {
+                    this.error.set(message || 'Connexion impossible. Réessayez dans quelques instants.');
+                }
+            }
         });
     }
 

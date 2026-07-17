@@ -7,7 +7,6 @@ import lombok.Data;
 
 @Data
 public class IncidentCreateDTO {
-    @NotNull(message = "TypeId is required")
     private Integer typeId;
 
     @NotNull(message = "DomaineId is required")

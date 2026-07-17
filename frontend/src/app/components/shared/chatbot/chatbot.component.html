@@ -1,0 +1,63 @@
+<button
+  type="button"
+  class="chatbot-fab"
+  [class.hidden]="open()"
+  (click)="toggle()"
+  aria-label="Ouvrir l'assistant"
+>
+  <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+  </svg>
+  <span class="chatbot-fab__label">Assistant</span>
+</button>
+
+<div class="chatbot-panel" *ngIf="open()">
+  <header class="chatbot-header">
+    <div class="chatbot-header__title">
+      <span class="chatbot-dot"></span>
+      Assistant T24
+    </div>
+    <button type="button" class="chatbot-header__close" (click)="toggle()" aria-label="Fermer">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+      </svg>
+    </button>
+  </header>
+
+  <div class="chatbot-body">
+    <div
+      *ngFor="let m of messages()"
+      class="chatbot-msg"
+      [class.user]="m.role === 'user'"
+      [class.bot]="m.role === 'model'"
+    >
+      <div class="chatbot-bubble">{{ m.text }}</div>
+    </div>
+
+    <div class="chatbot-msg bot" *ngIf="sending()">
+      <div class="chatbot-bubble chatbot-typing">
+        <span></span><span></span><span></span>
+      </div>
+    </div>
+
+    <div class="chatbot-error" *ngIf="error()">{{ error() }}</div>
+    <div #scrollAnchor></div>
+  </div>
+
+  <footer class="chatbot-footer">
+    <textarea
+      class="chatbot-input"
+      [(ngModel)]="draft"
+      name="draft"
+      rows="1"
+      placeholder="Posez votre question..."
+      [disabled]="sending()"
+      (keydown.enter)="$event.preventDefault(); send()"
+    ></textarea>
+    <button type="button" class="chatbot-send" [disabled]="sending() || !draft.trim()" (click)="send()" aria-label="Envoyer">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
+      </svg>
+    </button>
+  </footer>
+</div>

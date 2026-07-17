@@ -1,0 +1,27 @@
+@import '../page-shared';
+
+.toast-banner {
+  margin-bottom: 16px;
+}
+
+.form-card {
+  padding: 32px;
+  margin-bottom: 24px;
+}
+
+.inline-form {
+  display: flex;
+  gap: 16px;
+
+  .fi {
+    flex: 1;
+  }
+}
+
+.domain-name {
+  font-weight: 700;
+}
+
+.btn-danger {
+  color: var(--error);
+}

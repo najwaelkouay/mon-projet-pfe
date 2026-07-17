@@ -1,16 +1,18 @@
 package com.t24.ticketing.service;
 
-import com.t24.ticketing.dto.IncidentCreateDTO;
-import com.t24.ticketing.dto.IncidentResponseDTO;
-import com.t24.ticketing.dto.IncidentTypeDTO;
 import com.t24.ticketing.dto.DomaineDTO;
+import com.t24.ticketing.dto.IncidentAssignmentDTO;
+import com.t24.ticketing.dto.IncidentCreateDTO;
+import com.t24.ticketing.dto.IncidentDashboardDTO;
+import com.t24.ticketing.dto.IncidentResponseDTO;
 import com.t24.ticketing.entity.Incident;
 import com.t24.ticketing.entity.IncidentStatus;
+import com.t24.ticketing.entity.IncidentType;
 import com.t24.ticketing.entity.Utilisateur;
 import com.t24.ticketing.mapper.IncidentMapper;
 import com.t24.ticketing.repository.IncidentRepository;
-import com.t24.ticketing.repository.IncidentTypeRepository;
 import com.t24.ticketing.repository.DomaineRepository;
+import com.t24.ticketing.repository.IncidentTypeRepository;
 import com.t24.ticketing.repository.KnowledgeBaseRexRepository;
 import com.t24.ticketing.repository.UtilisateurRepository;
 import lombok.RequiredArgsConstructor;
@@ -30,14 +32,18 @@ public class IncidentService {
     private final IncidentRepository incidentRepository;
     private final KnowledgeBaseRexRepository kbRepository;
     private final UtilisateurRepository utilisateurRepository;
-    private final IncidentTypeRepository typeRepository;
     private final DomaineRepository domaineRepository;
+    private final IncidentTypeRepository incidentTypeRepository;
     private final IncidentMapper incidentMapper;
 
     public Utilisateur getCurrentUser() {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
         return utilisateurRepository.findByUsername(username)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
+    }
+
+    private String currentRole() {
+        return getCurrentUser().getRole().getLabel();
     }
 
     private IncidentResponseDTO toDtoWithRex(Incident incident) {
@@ -48,49 +54,86 @@ public class IncidentService {
         return dto;
     }
 
+    private void assertAssignedToCurrentUser(Incident incident, Utilisateur current) {
+        if (incident.getHandledBy() == null
+                || !incident.getHandledBy().getId().equals(current.getId())) {
+            throw new IllegalArgumentException("Ce ticket ne vous est pas affecté");
+        }
+    }
+
     @Transactional
     public IncidentResponseDTO createIncident(IncidentCreateDTO dto) {
         Incident incident = incidentMapper.toEntity(dto);
         incident.setReference("INC-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
         incident.setCreatedBy(getCurrentUser());
         incident.setStatus(IncidentStatus.OUVERT);
-        
-        incident.setType(typeRepository.findById(dto.getTypeId())
-                .orElseThrow(() -> new IllegalArgumentException("Invalid Type ID")));
         incident.setDomaine(domaineRepository.findById(dto.getDomaineId())
                 .orElseThrow(() -> new IllegalArgumentException("Invalid Domaine ID")));
+        incident.setType(resolveIncidentType(dto.getTypeId()));
 
         Incident saved = incidentRepository.save(incident);
         return toDtoWithRex(saved);
     }
 
+    @Transactional(readOnly = true)
+    public List<IncidentDashboardDTO> getDashboardIncidents() {
+        Utilisateur current = getCurrentUser();
+        String role = currentRole();
+
+        List<Incident> incidents = switch (role) {
+            case "AGENCE_SIEGE" -> incidentRepository.findByCreatedById(current.getId());
+            case "SUPPORT_PROD" -> incidentRepository.findByHandledByIdOrderByCreatedAtDesc(current.getId());
+            case "ADMIN_DSI" -> incidentRepository.findAllByOrderByCreatedAtDesc();
+            default -> List.of();
+        };
+
+        return incidents.stream()
+                .map(incidentMapper::toDashboardDto)
+                .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
     public List<IncidentResponseDTO> getMyIncidents() {
         Utilisateur current = getCurrentUser();
         List<Incident> incidents = incidentRepository.findByCreatedById(current.getId());
         return incidents.stream().map(this::toDtoWithRex).collect(Collectors.toList());
     }
 
-    public List<IncidentResponseDTO> getAllIncidents() {
+    @Transactional(readOnly = true)
+    public List<IncidentResponseDTO> getAssignedIncidents() {
         Utilisateur current = getCurrentUser();
-        String role = current.getRole().getLabel();
-        
-        List<Incident> all = incidentRepository.findAll();
-        
-        // If Support Prod, filter by domain
-        if (role.equals("SUPPORT_PROD")) {
-            if (current.getDomaine() != null) {
-                return all.stream()
-                        .filter(i -> i.getDomaine() != null && i.getDomaine().getId().equals(current.getDomaine().getId()))
-                        .map(this::toDtoWithRex)
-                        .collect(Collectors.toList());
-            } else {
-                // If support has no domain, he sees nothing (as requested "only get tickets in his domaine")
-                return List.of();
-            }
+        if (!"SUPPORT_PROD".equals(currentRole())) {
+            throw new IllegalArgumentException("Accès réservé aux techniciens");
         }
-        
-        // Admin DSI sees everything
-        return all.stream().map(this::toDtoWithRex).collect(Collectors.toList());
+        return incidentRepository.findByHandledByIdOrderByCreatedAtDesc(current.getId()).stream()
+                .map(this::toDtoWithRex)
+                .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public List<IncidentResponseDTO> getAllIncidents() {
+        if (!"ADMIN_DSI".equals(currentRole())) {
+            throw new IllegalArgumentException("Accès réservé à l'administrateur");
+        }
+        return incidentRepository.findAllByOrderByCreatedAtDesc().stream()
+                .map(this::toDtoWithRex)
+                .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public List<IncidentAssignmentDTO> getAssignments() {
+        Utilisateur current = getCurrentUser();
+        String role = currentRole();
+
+        List<Incident> incidents = switch (role) {
+            case "ADMIN_DSI" -> incidentRepository.findByHandledByIsNotNullOrderByCreatedAtDesc();
+            case "SUPPORT_PROD" -> incidentRepository.findByHandledByIdOrderByCreatedAtDesc(current.getId());
+            default -> List.of();
+        };
+
+        return incidents.stream()
+                .map(incidentMapper::toAssignmentDto)
+                .collect(Collectors.toList());
     }
 
     @Transactional
@@ -98,13 +141,23 @@ public class IncidentService {
         Incident incident = incidentRepository.findById(incidentId)
                 .orElseThrow(() -> new IllegalArgumentException("Incident not found"));
 
-        if (incident.getStatus() != IncidentStatus.OUVERT) {
-            throw new IllegalArgumentException("Incident must be OUVERT to process");
+        if (incident.getStatus() != IncidentStatus.OUVERT && incident.getStatus() != IncidentStatus.EN_COURS) {
+            throw new IllegalArgumentException("Incident must be OUVERT or EN_COURS to process");
+        }
+
+        Utilisateur current = getCurrentUser();
+        if ("SUPPORT_PROD".equals(currentRole())) {
+            assertAssignedToCurrentUser(incident, current);
+        } else if ("ADMIN_DSI".equals(currentRole())) {
+            if (incident.getHandledBy() != null
+                    && !incident.getHandledBy().getId().equals(current.getId())) {
+                throw new IllegalArgumentException("Cet incident est affecté à un autre intervenant");
+            }
+        } else {
+            throw new IllegalArgumentException("Action non autorisée");
         }
 
         incident.setStatus(IncidentStatus.EN_COURS);
-        incident.setHandledBy(getCurrentUser());
-
         return toDtoWithRex(incidentRepository.save(incident));
     }
 
@@ -115,6 +168,11 @@ public class IncidentService {
 
         if (incident.getStatus() != IncidentStatus.EN_COURS) {
             throw new IllegalArgumentException("Incident must be EN_COURS to resolve");
+        }
+
+        Utilisateur current = getCurrentUser();
+        if ("SUPPORT_PROD".equals(currentRole())) {
+            assertAssignedToCurrentUser(incident, current);
         }
 
         incident.setStatus(IncidentStatus.RESOLU);
@@ -137,12 +195,6 @@ public class IncidentService {
         return toDtoWithRex(incidentRepository.save(incident));
     }
 
-    public List<IncidentTypeDTO> getTypes() {
-        return typeRepository.findAll().stream().map(t -> {
-            IncidentTypeDTO d = new IncidentTypeDTO(); d.setId(t.getId()); d.setName(t.getName()); return d;
-        }).collect(Collectors.toList());
-    }
-
     public List<DomaineDTO> getDomaines() {
         return domaineRepository.findAll().stream().map(d -> {
             DomaineDTO dto = new DomaineDTO(); dto.setId(d.getId()); dto.setName(d.getName()); return dto;
@@ -150,8 +202,14 @@ public class IncidentService {
     }
 
     public double calculateAverageMTTR() {
-        List<Incident> resolvedIncidents = incidentRepository.findAll()
-                .stream()
+        Utilisateur current = getCurrentUser();
+        List<Incident> source = switch (currentRole()) {
+            case "ADMIN_DSI" -> incidentRepository.findAll();
+            case "SUPPORT_PROD" -> incidentRepository.findByHandledByIdOrderByCreatedAtDesc(current.getId());
+            default -> List.of();
+        };
+
+        List<Incident> resolvedIncidents = source.stream()
                 .filter(i -> i.getResolvedAt() != null && i.getCreatedAt() != null)
                 .collect(Collectors.toList());
 
@@ -164,5 +222,15 @@ public class IncidentService {
         }
 
         return (double) totalSeconds / 3600.0 / resolvedIncidents.size();
+    }
+
+    private IncidentType resolveIncidentType(Integer typeId) {
+        if (typeId != null) {
+            return incidentTypeRepository.findById(typeId)
+                    .orElseThrow(() -> new IllegalArgumentException("Invalid Type ID"));
+        }
+        return incidentTypeRepository.findByName("INCIDENT")
+                .or(() -> incidentTypeRepository.findAll().stream().findFirst())
+                .orElseThrow(() -> new IllegalArgumentException("Aucun type d'incident configuré"));
     }
 }

@@ -6,4 +6,6 @@ import java.util.Optional;
 
 public interface DomaineRepository extends JpaRepository<Domaine, Integer> {
     Optional<Domaine> findByName(String name);
+
+    boolean existsByNameIgnoreCase(String name);
 }

@@ -2,33 +2,45 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from '../services/auth.service';
 
-export const roleGuard: CanActivateFn = (route) => {
+function homeRouteFor(role: string | undefined): string | null {
+    switch (role) {
+        case 'ROLE_ADMIN_DSI':
+            return '/admin/dashboard';
+        case 'ROLE_SUPPORT_PROD':
+            return '/support/dashboard';
+        case 'ROLE_AGENCE_SIEGE':
+            return '/agence/dashboard';
+        default:
+            return null;
+    }
+}
+
+export const roleGuard: CanActivateFn = (route, state) => {
     const authService = inject(AuthService);
     const router = inject(Router);
 
-    // Support both singular `role` and array `roles` in route data
     const routeRole: string | undefined = route.data['role'];
     const routeRoles: string[] | undefined = route.data['roles'];
 
     const user = authService.currentUser();
     if (!user) {
-        router.navigate(['/login']);
-        return false;
+        return router.createUrlTree(['/login']);
     }
 
-    const userRole = user.role; // e.g. "ROLE_ADMIN_DSI"
-
+    const userRole = user.role;
     const allowed = routeRole
         ? userRole === routeRole
         : (routeRoles ? routeRoles.includes(userRole) : true);
 
-    if (!allowed) {
-        // Redirect to their actual dashboard
-        if (userRole === 'ROLE_ADMIN_DSI') router.navigate(['/admin/dashboard']);
-        else if (userRole === 'ROLE_SUPPORT_PROD') router.navigate(['/support/dashboard']);
-        else router.navigate(['/agence/dashboard']);
-        return false;
+    if (allowed) {
+        return true;
     }
 
-    return true;
+    const home = homeRouteFor(userRole);
+    if (home && state.url !== home && !state.url.startsWith(home.replace('/dashboard', ''))) {
+        return router.createUrlTree([home]);
+    }
+
+    authService.clearSession();
+    return router.createUrlTree(['/login']);
 };

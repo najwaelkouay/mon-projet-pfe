@@ -62,11 +62,6 @@ public class AdminController {
         return ResponseEntity.noContent().build();
     }
 
-    @PostMapping("/utilisateurs/{id}/roles/{roleId}")
-    public ResponseEntity<UtilisateurDTO> assignRoleToUser(@PathVariable("id") Integer id, @PathVariable("roleId") Integer roleId) {
-        return ResponseEntity.ok(adminService.assignRoleToUser(id, roleId));
-    }
-
     /* PRIVILEGES */
     @GetMapping("/privileges")
     public ResponseEntity<List<PrivilegeDTO>> getAllPrivileges() {
@@ -84,6 +79,17 @@ public class AdminController {
         return ResponseEntity.ok(adminService.getAllAgences());
     }
 
+    @PutMapping("/agences/{id}")
+    public ResponseEntity<AgenceDTO> updateAgence(@PathVariable Integer id, @Valid @RequestBody AgenceCreateDTO dto) {
+        return ResponseEntity.ok(adminService.updateAgence(id, dto));
+    }
+
+    @DeleteMapping("/agences/{id}")
+    public ResponseEntity<Void> deleteAgence(@PathVariable Integer id) {
+        adminService.deleteAgenceSafe(id);
+        return ResponseEntity.noContent().build();
+    }
+
     /* DOMAINES */
     @PostMapping("/domaines")
     public ResponseEntity<DomaineDTO> createDomaine(@Valid @RequestBody DomaineDTO dto) {
@@ -97,24 +103,21 @@ public class AdminController {
 
     @DeleteMapping("/domaines/{id}")
     public ResponseEntity<Void> deleteDomaine(@PathVariable Integer id) {
-        adminService.deleteDomaine(id);
+        adminService.deleteDomaineSafe(id);
         return ResponseEntity.noContent().build();
     }
 
-    /* INCIDENT TYPES */
-    @PostMapping("/types")
-    public ResponseEntity<IncidentTypeDTO> createType(@Valid @RequestBody IncidentTypeDTO dto) {
-        return ResponseEntity.ok(adminService.createIncidentType(dto));
+    /* INCIDENT ASSIGNMENT */
+    @PutMapping("/incidents/{incidentId}/assign/{userId}")
+    @PreAuthorize("hasRole('ADMIN_DSI')")
+    public ResponseEntity<IncidentResponseDTO> assignIncident(@PathVariable Integer incidentId, @PathVariable Integer userId) {
+        return ResponseEntity.ok(adminService.assignIncident(incidentId, userId));
     }
 
-    @GetMapping("/types")
-    public ResponseEntity<List<IncidentTypeDTO>> getAllTypes() {
-        return ResponseEntity.ok(adminService.getAllIncidentTypes());
+    @PatchMapping("/incidents/{incidentId}/unassign")
+    @PreAuthorize("hasRole('ADMIN_DSI')")
+    public ResponseEntity<IncidentResponseDTO> unassignIncident(@PathVariable Integer incidentId) {
+        return ResponseEntity.ok(adminService.unassignIncident(incidentId));
     }
 
-    @DeleteMapping("/types/{id}")
-    public ResponseEntity<Void> deleteType(@PathVariable Integer id) {
-        adminService.deleteIncidentType(id);
-        return ResponseEntity.noContent().build();
-    }
 }

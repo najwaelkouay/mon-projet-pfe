@@ -1,0 +1,35 @@
+<div class="page-header">
+  <h1>Domaines</h1>
+  <p>Gestion des domaines techniques (Admin uniquement)</p>
+</div>
+
+<div class="page-body">
+  <div *ngIf="toast()" class="toast toast-success toast-banner">{{ toast() }}</div>
+
+  <div class="card form-card">
+    <form (ngSubmit)="save()" class="inline-form">
+      <input class="fi" [(ngModel)]="name" name="name" placeholder="Nom du domaine (ex. APPLI-T24)" required>
+      <button type="submit" class="btn btn-primary">Ajouter</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="table-wrap">
+      <table class="tbl">
+        <thead><tr><th>ID</th><th>Nom</th><th>Actions</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let d of domaines()">
+            <td><span class="ref-badge">{{ d.id }}</span></td>
+            <td class="domain-name">{{ d.name }}</td>
+            <td>
+              <button class="btn btn-ghost btn-sm btn-danger" (click)="remove(d.id)">Supprimer</button>
+            </td>
+          </tr>
+          <tr *ngIf="domaines().length === 0">
+            <td colspan="3" class="state-message">Aucun domaine</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

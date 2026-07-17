@@ -2,9 +2,10 @@ package com.t24.ticketing.service;
 
 import com.t24.ticketing.dto.*;
 import com.t24.ticketing.entity.*;
+import com.t24.ticketing.mapper.IncidentMapper;
 import com.t24.ticketing.repository.*;
+import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,12 +19,14 @@ import java.util.stream.Collectors;
 public class AdminService {
 
     private final UtilisateurRepository utilisateurRepository;
+    private final IncidentRepository incidentRepository;
     private final RoleRepository roleRepository;
     private final AgenceRepository agenceRepository;
-    private final IncidentTypeRepository typeRepository;
     private final DomaineRepository domaineRepository;
     private final PrivilegeRepository privilegeRepository;
     private final PasswordEncoder passwordEncoder;
+    private final IncidentMapper incidentMapper;
+    private final EntityManager entityManager;
 
 
     /* USER MANAGEMENT */
@@ -177,10 +180,46 @@ public class AdminService {
         }).collect(Collectors.toList());
     }
 
+    @Transactional
+    public AgenceDTO updateAgence(Integer id, AgenceCreateDTO dto) {
+        Agence agence = agenceRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Agence introuvable"));
+        agence.setCode(dto.getCode().trim());
+        agence.setNom(dto.getNom().trim());
+        agence.setVille(dto.getVille().trim());
+        Agence saved = agenceRepository.save(agence);
+        AgenceDTO res = new AgenceDTO();
+        res.setId(saved.getId());
+        res.setCode(saved.getCode());
+        res.setNom(saved.getNom());
+        res.setVille(saved.getVille());
+        return res;
+    }
+
+    @Transactional
+    public void deleteAgenceSafe(Integer id) {
+        if (!agenceRepository.existsById(id)) {
+            throw new IllegalArgumentException("Agence introuvable");
+        }
+        if (utilisateurRepository.existsByAgence_Id(id)) {
+            long count = utilisateurRepository.countByAgence_Id(id);
+            throw new IllegalArgumentException(
+                    "Impossible de supprimer cette agence : " + count + " utilisateur(s) y sont rattachés.");
+        }
+        agenceRepository.deleteById(id);
+    }
+
     /* DOMAINE MANAGEMENT */
     @Transactional
     public DomaineDTO createDomaine(DomaineDTO dto) {
-        Domaine domaine = Domaine.builder().name(dto.getName()).build();
+        if (dto.getName() == null || dto.getName().isBlank()) {
+            throw new IllegalArgumentException("Le nom du domaine est obligatoire");
+        }
+        String normalized = dto.getName().trim().toUpperCase();
+        if (domaineRepository.existsByNameIgnoreCase(normalized)) {
+            throw new IllegalArgumentException("Ce domaine existe déjà");
+        }
+        Domaine domaine = Domaine.builder().name(normalized).build();
         Domaine saved = domaineRepository.save(domaine);
         DomaineDTO res = new DomaineDTO(); res.setId(saved.getId()); res.setName(saved.getName());
         return res;
@@ -193,27 +232,83 @@ public class AdminService {
         }).collect(Collectors.toList());
     }
     
+    
     @Transactional
-    public void deleteDomaine(Integer id) { domaineRepository.deleteById(id); }
+    public void deleteDomaineSafe(Integer id) {
+        Domaine domaine = domaineRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Domaine introuvable"));
 
-    /* INCIDENT TYPE MANAGEMENT */
-    @Transactional
-    public IncidentTypeDTO createIncidentType(IncidentTypeDTO dto) {
-        IncidentType type = IncidentType.builder().name(dto.getName()).build();
-        IncidentType saved = typeRepository.save(type);
-        IncidentTypeDTO res = new IncidentTypeDTO(); res.setId(saved.getId()); res.setName(saved.getName());
-        return res;
+        if ("AUTRE".equalsIgnoreCase(domaine.getName())) {
+            throw new IllegalArgumentException("Le domaine AUTRE est réservé et ne peut pas être supprimé");
+        }
+
+        if (incidentRepository.countByDomaine_Id(id) > 0) {
+            Domaine autre = domaineRepository.findByName("AUTRE")
+                    .orElseGet(() -> domaineRepository.save(Domaine.builder().name("AUTRE").build()));
+            incidentRepository.reassignDomaine(id, autre);
+            entityManager.flush();
+        }
+
+        List<Utilisateur> linkedUsers = utilisateurRepository.findAllByDomaine_Id(id);
+        if (!linkedUsers.isEmpty()) {
+            linkedUsers.forEach(u -> u.setDomaine(null));
+            utilisateurRepository.saveAll(linkedUsers);
+            entityManager.flush();
+        }
+
+        domaineRepository.deleteById(id);
+        entityManager.flush();
     }
-    
-    public List<IncidentTypeDTO> getAllIncidentTypes() {
-        return typeRepository.findAll().stream().map(t -> {
-            IncidentTypeDTO dto = new IncidentTypeDTO(); dto.setId(t.getId()); dto.setName(t.getName());
-            return dto;
-        }).collect(Collectors.toList());
-    }
-    
+
     @Transactional
-    public void deleteIncidentType(Integer id) { typeRepository.deleteById(id); }
+    public IncidentResponseDTO assignIncident(Integer incidentId, Integer userId) {
+        Incident incident = incidentRepository.findById(incidentId)
+                .orElseThrow(() -> new IllegalArgumentException("Incident not found"));
+        Utilisateur assignee = utilisateurRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+        String role = assignee.getRole() != null ? assignee.getRole().getLabel() : "";
+        if (!"SUPPORT_PROD".equals(role) && !"ADMIN_DSI".equals(role)) {
+            throw new IllegalArgumentException("L'incident ne peut être affecté qu'à un utilisateur support ou admin");
+        }
+
+        if ("SUPPORT_PROD".equals(role)) {
+            if (assignee.getDomaine() == null) {
+                throw new IllegalArgumentException("L'utilisateur support doit avoir un domaine défini");
+            }
+            if (incident.getDomaine() == null
+                    || !incident.getDomaine().getId().equals(assignee.getDomaine().getId())) {
+                throw new IllegalArgumentException(
+                        "Le domaine du ticket ne correspond pas au domaine du collaborateur support");
+            }
+        }
+
+        if (incident.getStatus() == IncidentStatus.CLOTURE) {
+            throw new IllegalArgumentException("Les incidents clôturés ne peuvent pas être réaffectés");
+        }
+
+        incident.setHandledBy(assignee);
+        if (incident.getStatus() == IncidentStatus.OUVERT) {
+            incident.setStatus(IncidentStatus.EN_COURS);
+        }
+        return incidentMapper.toDto(incidentRepository.save(incident));
+    }
+
+    @Transactional
+    public IncidentResponseDTO unassignIncident(Integer incidentId) {
+        Incident incident = incidentRepository.findById(incidentId)
+                .orElseThrow(() -> new IllegalArgumentException("Incident not found"));
+
+        if (incident.getStatus() == IncidentStatus.CLOTURE) {
+            throw new IllegalArgumentException("Les incidents clôturés ne peuvent pas être désaffectés");
+        }
+
+        incident.setHandledBy(null);
+        if (incident.getStatus() == IncidentStatus.EN_COURS) {
+            incident.setStatus(IncidentStatus.OUVERT);
+        }
+        return incidentMapper.toDto(incidentRepository.save(incident));
+    }
 
     @Transactional
     public UtilisateurDTO assignRoleToUser(Integer userId, Integer roleId) {
